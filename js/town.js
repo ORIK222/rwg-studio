@@ -126,7 +126,7 @@ export async function load(base, big, theme, ver = '') {
     if (night > .02) for (const c of all) flatq(mul(T(c.x + cos(c.a) * 1.25, c.y + sin(c.a) * 1.25, .04), mul(Rz(c.a), Sc(.85, .8, 1))), 2, [1, .87, .55, .55 * night]); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.useProgram(B.p); gl.uniformMatrix4fv(B.u.vp, false, vp); gl.uniform1f(B.u.k, night); for (const c of cars) prop('car', mul(T(c.x, c.y, .03 + (c.z || 0)), mul(Rz(c.a), mul(Rx(c.roll || 0), Sc(1.05)))), c.tint); for (const p of S.props) prop(p.k, p.m, p.tint);
     if (S.van) {      // спершу силует крізь будинки, потім сам фургон поверх
-      const m = S.van.model(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.enable(gl.CULL_FACE); prop('van', m, [1, 1, 1], [.17, .22, .94, .62]); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); prop('van', m); for (const e of S.van.extra || []) prop(e.k, e.m);
+      const m = S.van.model(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.enable(gl.CULL_FACE); prop('van', m, [1, 1, 1], [.17, .22, .94, .62]); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); const nt = 1 + S.night * .7, lit = [nt, nt, nt]; prop('van', m, lit); for (const e of S.van.extra || []) prop(e.k, e.m, lit);
     }
     gl.bindVertexArray(null);
   };

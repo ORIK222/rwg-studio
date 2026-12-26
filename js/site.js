@@ -7,6 +7,29 @@
   $$('.lang a').forEach(a => a.addEventListener('click', () => keep('rwg-lang', a.lang)));
   const also = $('.also'); if (also) { $('a', also).addEventListener('click', () => keep('rwg-lang', 'en')); $('button', also).addEventListener('click', () => { root.classList.remove('say-en'); keep('rwg-lang', 'uk'); }); }
 
+  // Google Analytics вмикається лише після дозволу. Текст повідомлення туди не потрапляє
+  const ga = root.dataset.ga, prod = location.hostname === 'rwgstudio.com.ua', choice = () => { try { const [v, d] = (localStorage.getItem('rwg-stats') || '').split(' '); return v && Date.now() - d < 365 * 864e5 ? v : ''; } catch { return ''; } }; let on = false;
+  const track = (name, data) => { if (on) gtag('event', name, data); if (!prod) (window.__ev ||= []).push([name, data, on]); };
+  const count = () => {
+    window['ga-disable-' + ga] = false; if (on) return; on = true; window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
+    gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }); gtag('js', new Date()); gtag('config', ga, { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: 395 * 86400, page_location: location.origin + location.pathname + location.search });
+    if (prod) { const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga; document.head.append(s); }
+  };
+  const decide = v => {
+    keep('rwg-stats', v + ' ' + Date.now()); $('.okay')?.remove(); state(); if (v === 'yes') return count(); window['ga-disable-' + ga] = true; on = false;
+    for (const c of document.cookie.split('; ')) if (/^_ga/.test(c)) for (const d of ['', '; domain=.' + location.hostname]) document.cookie = c.split('=')[0] + '=; max-age=0; path=/' + d;
+  };
+  const picker = $('.choice'), state = () => { if (!picker) return; const s = $('.state', picker), v = choice(); s.textContent = s.dataset[v || 'none']; $$('button', picker).forEach(b => b.setAttribute('aria-pressed', b.dataset.c === v)); };
+  if (ga) {
+    if (picker) { picker.hidden = false; state(); $$('button', picker).forEach(b => b.addEventListener('click', () => decide(b.dataset.c))); }
+    if (choice() === 'yes') count(); else if (!choice() && !picker) setTimeout(() => {
+      const en = root.lang === 'en', box = document.createElement('section'); box.className = 'okay'; box.setAttribute('aria-label', en ? 'Cookies' : 'Файли cookie');
+      box.innerHTML = `<p>${en ? 'May we count your visit? This is Google Analytics with cookies.' : 'Дозволите порахувати ваш візит? Це Google Analytics із cookie.'} <a class="in" href="${root.dataset.privacy}">${en ? 'Details' : 'Докладніше'}</a></p><div><button type="button">${en ? 'Decline' : 'Відхилити'}</button><button type="button">${en ? 'Allow' : 'Дозволити'}</button></div>`;
+      const [no, yes] = $$('button', box); no.addEventListener('click', () => decide('no')); yes.addEventListener('click', () => decide('yes')); document.body.append(box);
+    }, 4000);
+  }
+  document.addEventListener('click', e => { const h = e.target.closest('a[href]')?.href || '', n = h.startsWith('https://t.me/') ? 'send_telegram' : h.startsWith('https://wa.me/') ? 'send_whatsapp' : h.startsWith('mailto:') ? 'send_email' : ''; if (n) track(n, { topic: $('form')?.k?.value || '' }); });
+
   // Меню на телефоні
   const burger = $('.burger'), top = $('.top'), menu = on => { top.classList.toggle('open', on); burger.setAttribute('aria-expanded', on); };
   burger.addEventListener('click', () => menu(!top.classList.contains('open'))); $('#menu').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
@@ -24,8 +47,8 @@
   });
 
   // Заявка: текст сам переходить у чат або лист, на сайті нічого не зберігаємо
-  const form = $('form'), tg = $('.tg'), ml = $('.ml'), copy = $('.copy');
-  const write = () => { const k = form.k.value, m = form.m.value.trim(), s = form.dataset.hi + (k ? ': ' + k.toLowerCase().replace('ar / vr', 'AR / VR') : '') + '.' + (m ? '\n\n' + m : ''); tg.href = 'https://t.me/ORIK0?text=' + encodeURIComponent(s); ml.href = `mailto:${copy.textContent.includes('@') ? copy.textContent : copy.dataset.mail}?subject=${encodeURIComponent(form.dataset.subject + (k ? ': ' + k : ''))}&body=${encodeURIComponent(s)}`; };
+  const form = $('form'), tg = $('.tg'), wa = $('.wa'), ml = $('.ml'), copy = $('.copy');
+  const write = () => { const k = form.k.value, m = form.m.value.trim(), s = form.dataset.hi + (k ? ': ' + k.toLowerCase().replace('ar / vr', 'AR / VR') : '') + '.' + (m ? '\n\n' + m : ''); for (const a of [tg, wa]) a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent(s); ml.href = `mailto:${copy.textContent.includes('@') ? copy.textContent : copy.dataset.mail}?subject=${encodeURIComponent(form.dataset.subject + (k ? ': ' + k : ''))}&body=${encodeURIComponent(s)}`; };
   copy.dataset.mail = copy.textContent; form.addEventListener('input', write); form.addEventListener('submit', e => e.preventDefault()); write();
   copy.addEventListener('click', () => navigator.clipboard?.writeText(copy.dataset.mail).then(() => { copy.textContent = copy.dataset.done; setTimeout(() => { copy.textContent = copy.dataset.mail; }, 1800); }, () => {}));
   const ask = (kind, say) => { if (kind) $$('input', form).forEach(i => { i.checked = i.dataset.k === kind; }); if (say && !form.m.value.trim()) form.m.value = say; write(); };
@@ -62,7 +85,7 @@
   };
   const open = (k, hist = true) => {
     if (k === 'plot') return toForm(); if (!byKey[k]) return; const first = viewer.hidden;
-    if (first) { back = document.activeElement; yPos = scrollY; viewer.hidden = false; viewer.classList.remove('bye'); lock(true); } viewer.classList.remove('gaming'); cur = k; fill(k); live?.open(k); if (first) panel.focus({ preventScroll: true });
+    if (first) { back = document.activeElement; yPos = scrollY; viewer.hidden = false; viewer.classList.remove('bye'); lock(true); } viewer.classList.remove('gaming'); cur = k; fill(k); track('open_project', { project: k }); live?.open(k); if (first) panel.focus({ preventScroll: true });
     if (hist) { if (first) { history.pushState({ v: k }, '', '#p-' + k); pushed = true; } else history.replaceState({ v: k }, '', '#p-' + k); }
   };
   const hide = (stay = false) => { if (viewer.hidden) return; cur = ''; lock(false); if (!stay) scrollTo({ top: yPos, behavior: 'instant' }); live?.close(); viewer.classList.remove('gaming'); viewer.hidden = true; if (!stay && back?.isConnected) back.focus({ preventScroll: true }); };
@@ -87,7 +110,7 @@
       const { init } = await import(new URL(document.body.dataset.live, location.href)); const cats = Object.fromEntries(cards.map(c => [c.dataset.k, c.dataset.c]));
       live = await init({ hero, city, viewer, panel, spots: $$('.spot'), cats, calm, theme: root.dataset.theme, open }); if (live.w.S.wn !== +(root.dataset.theme === 'night')) live.theme(root.dataset.theme);
       soon.forEach(e => e.classList.remove('soon')); const say = on => { still.textContent = on ? still.dataset.off : still.dataset.on; still.setAttribute('aria-pressed', on); }; live.onstill = say; say(live.isStill); still.addEventListener('click', () => live.still(!live.isStill)); if (cur) { $('.still-pic', viewer)?.remove(); live.open(cur); }
-      play.addEventListener('click', () => { back = play; yPos = scrollY; viewer.hidden = false; lock(true); viewer.classList.add('gaming'); history.pushState({ v: 'game' }, '', '#hra'); pushed = true; live.play({ lang: root.lang, open, shut, names: Object.fromEntries($$('.spot').map(s => [s.dataset.k, s.textContent.trim()])), kinds: Object.fromEntries(cards.map(c => [c.dataset.k, $('.kind', c).textContent])), contact: toForm }); });
+      play.addEventListener('click', () => { back = play; yPos = scrollY; viewer.hidden = false; lock(true); viewer.classList.add('gaming'); history.pushState({ v: 'game' }, '', '#hra'); pushed = true; track('game_start'); live.play({ done: sec => track('game_finish', { seconds: Math.round(sec) }), lang: root.lang, open, shut, names: Object.fromEntries($$('.spot').map(s => [s.dataset.k, s.textContent.trim()])), kinds: Object.fromEntries(cards.map(c => [c.dataset.k, $('.kind', c).textContent])), contact: toForm }); });
     } catch (e) { console.warn('3D:', e.message); none(); }
   };
   if (can) { const go = () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(boot, { timeout: 1500 }); document.readyState === 'complete' ? go() : addEventListener('load', go); } else none();
