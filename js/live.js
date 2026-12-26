@@ -30,7 +30,7 @@ export async function init({ hero, city, viewer, panel, spots, cats, calm, theme
   // --- підписи над кварталами
   const tag = Object.fromEntries(spots.map(s => [s.dataset.k, s]));
   const labels = () => {      // табличка стоїть біля переднього кута кварталу, як назва вулиці, і не затуляє будинок
-    w.view(); const a = cam.az * Math.PI / 180, dx = Math.cos(a) * 2.95, dy = Math.sin(a) * 2.95; for (const k of keys) { const s = tag[k], c = H.cell[k], p = w.project(c[0] + dx, c[1] + dy, w.lift[k]), b = base[k]; s.firstElementChild.style.transform = `translate(${(p[0] + off.x - b[0]).toFixed(1)}px,${(p[1] + off.y - b[1]).toFixed(1)}px)`; } };
+    w.view(); const a = cam.az * Math.PI / 180, dx = Math.cos(a) * 2.95, dy = Math.sin(a) * 2.95; for (const k of keys) { const s = tag[k], c = H.cell[k], n = k === 'giant' ? .3 : 1, p = w.project(c[0] + dx * n, c[1] + dy * n, w.lift[k]), b = base[k]; s.firstElementChild.style.transform = `translate(${(p[0] + off.x - b[0]).toFixed(1)}px,${(p[1] + off.y - b[1]).toFixed(1)}px)`; } };
   const heat = k => { if (k === hot) return; hot = k; paintAll(); };
   const paintAll = () => { for (const k of keys) { const yes = !filter || cats[k]?.split(' ').includes(filter), on = mode === 'view' ? k === key : k === hot; w.want[k] = mode === 'game' ? 0 : on && mode === 'home' ? .42 : filter && yes && mode === 'home' ? .26 : 0; w.wdim[k] = mode === 'view' ? (k === key ? 0 : .72) : mode === 'home' && !yes ? .92 : 0; tag[k].classList.toggle('hot', k === hot); tag[k].classList.toggle('off', !yes); tag[k].classList.toggle('yes', !!filter && yes); } S.wbase = mode === 'view' ? .5 : mode === 'home' && filter ? .35 : 0; wake(); };
 
@@ -58,7 +58,7 @@ export async function init({ hero, city, viewer, panel, spots, cats, calm, theme
   new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(hero); addEventListener('resize', measure); new ResizeObserver(measure).observe(city);
 
   // --- на телефоні підписи по черзі, щоб не затуляти будинки
-  let tour = 0; const order = ['tatko', 'trish', 'yae', 'surgery', 'rug', 'giant', 'plot']; const guide = () => { if (!phone.matches || calm) return; let i = 0; tour = setInterval(() => { if (mode !== 'home' || filter || still || !seen) return; if (api.touched || i >= order.length) { clearInterval(tour); heat(''); return; } heat(order[i++]); }, 2400); };
+  let tour = 0; const order = ['trish', 'tatko', 'mechat', 'olivia', 'rug', 'giant', 'plot']; const guide = () => { if (!phone.matches || calm) return; let i = 0; tour = setInterval(() => { if (mode !== 'home' || filter || still || !seen) return; if (api.touched || i >= order.length) { clearInterval(tour); heat(''); return; } heat(order[i++]); }, 2400); };
 
   const swap = full => { const a = cv.getBoundingClientRect(); (full ? viewer : hero).prepend(cv); const b = w.fit() && cv.getBoundingClientRect(); wh = w.size(); cam.cx += a.left - b.left; cam.cy += a.top - b.top; };
   const api = {

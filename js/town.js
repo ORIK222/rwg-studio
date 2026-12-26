@@ -9,8 +9,8 @@ export const T = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1], 
 export const Rz = a => [cos(a), sin(a), 0, 0, -sin(a), cos(a), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], Rx = a => [1, 0, 0, 0, 0, cos(a), sin(a), 0, 0, -sin(a), cos(a), 0, 0, 0, 0, 1], Ry = a => [cos(a), 0, -sin(a), 0, 0, 1, 0, 0, sin(a), 0, cos(a), 0, 0, 0, 0, 1];
 const inv = m => { const s = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], o = I(); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[c * 4 + r] = m[r * 4 + c] / s; for (let r = 0; r < 3; r++) o[12 + r] = -(o[r] * m[12] + o[4 + r] * m[13] + o[8 + r] * m[14]); return o; };   // обертання + зсув + рівний масштаб
 
-const VS = `#version 300 es
-precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec2 u; layout(location=2) in float g; uniform mat4 vp; uniform vec3 lo, sz; uniform vec4 m[108]; uniform vec4 fx[36]; out vec2 uv; flat out vec4 f;
+const VS = n => `#version 300 es
+precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec2 u; layout(location=2) in float g; uniform mat4 vp; uniform vec3 lo, sz; uniform vec4 m[${n * 3}]; uniform vec4 fx[${n}]; out vec2 uv; flat out vec4 f;
 void main() { int i = int(g + .5); vec4 q = vec4(lo + p * sz, 1.); uv = u; f = fx[i]; gl_Position = vp * vec4(dot(m[i*3], q), dot(m[i*3+1], q), dot(m[i*3+2], q), 1.); }`;
 const FS = `#version 300 es
 precision highp float; in vec2 uv; flat in vec4 f; uniform sampler2D a, b; uniform float k; uniform vec3 bg; out vec4 o;
@@ -47,9 +47,9 @@ export async function load(base, big, theme, ver = '') {
   const props = {}; for (const k in H.props) { const c = H.props[k], P = by(c * 6), Nn = by(c * 3), Cc = by(c * 4), d = new Uint8Array(c * 16); for (let i = 0; i < c; i++) { for (let a = 0; a < 3; a++) { d[i * 16 + a * 2] = P[(a * c + i) * 2]; d[i * 16 + a * 2 + 1] = P[(a * c + i) * 2 + 1]; d[i * 16 + 8 + a] = Nn[a * c + i]; } for (let a = 0; a < 4; a++) d[i * 16 + 12 + a] = Cc[a * c + i]; } const o = gl.createVertexArray(); gl.bindVertexArray(o); buf(d); attr(0, 3, gl.SHORT, true, 16, 0); attr(1, 3, gl.BYTE, true, 16, 8); attr(2, 4, gl.UNSIGNED_BYTE, true, 16, 12); props[k] = { o, c }; }
   const quad = gl.createVertexArray(); gl.bindVertexArray(quad); buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); attr(0, 2, gl.FLOAT, false, 0, 0);
   const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0, k = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < k; i++) { const a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
-  const A = prog(VS, FS), B = prog(VP, FP), Q = prog(VQ, FQ);
+  const A = prog(VS(H.blocks.length + H.parts.length), FS), B = prog(VP, FP), Q = prog(VQ, FQ);
 
-  const GN = [...H.blocks, ...H.parts], id = Object.fromEntries(GN.map((k, i) => [k, i])), mats = new Float32Array(108 * 4), fx = new Float32Array(36 * 4), keys = H.blocks.slice(1), own = H.own;
+  const GN = [...H.blocks, ...H.parts], id = Object.fromEntries(GN.map((k, i) => [k, i])), mats = new Float32Array(GN.length * 12), fx = new Float32Array(GN.length * 4), keys = H.blocks.slice(1), own = H.own;
   const piv = {}, ipv = {}; for (const k of H.parts) { piv[k] = H.piv[k]; ipv[k] = inv(piv[k]); }
   const lift = Object.fromEntries(keys.map(k => [k, 0])), want = { ...lift }, dim = { ...lift }, wdim = { ...lift }, glow = { ...lift };
 
@@ -69,8 +69,11 @@ export async function load(base, big, theme, ver = '') {
   const anim = t => {
     const o = {}, c = (p, s = 0) => ((t + s) % p) / p, pulse = (x, a, b, d, e) => wave(x, a, b) - wave(x, d, e), hop = (x, a, b) => x > a && x < b ? sin((x - a) / (b - a) * PI) : 0;
     o.frame = mul(T(0, 0, .07 * sin(t * 1.4)), Sc(1 + .03 * sin(t * 2.3))); const l = pulse(c(6.5), .1, .3, .62, .86); o.lid = mul(T(0, 0, .5 * l), mul(Rz(.5 * l), Rx(-.13 * l))); o.pole = Rz(t * 2.2);
-    const f = c(2.4), h = pulse(f, .0, .18, .3, .52); o.f1 = mul(T(0, -.1 * h + .05, 0), Rx(.16 * h)); const h2 = pulse(c(2.4, 1.2), .0, .18, .3, .52); o.f2 = mul(T(0, -.1 * h2 + .05, 0), Rx(.16 * h2)); o.spark = mul(Ry(t * 3), Sc(.35 + 1.5 * max(h, h2)));
-    const b = c(1.15), bt = 1 + .13 * hop(b, 0, .22) + .09 * hop(b, .26, .5); o.heart = Sc(bt); const s = c(5.2), up = pulse(s, .05, .22, .5, .62); o.sofa = mul(T(0, 0, .42 * up + .06 * hop(s, .62, .72)), Rz(.32 * sin(s * 2 * PI) * up));
+    const f = c(2.4), h = pulse(f, .0, .18, .3, .52); o.f1 = mul(T(0, -.1 * h + .05, 0), Rx(.16 * h)); const h2 = pulse(c(2.4, 1.2), .0, .18, .3, .52); o.f2 = mul(T(0, -.1 * h2 + .05, 0), Rx(.16 * h2)); o.spark = Sc(.75 + .4 * sin(t * 1.3));
+    const b = c(1.15), bt = 1 + .13 * hop(b, 0, .22) + .09 * hop(b, .26, .5); o.heart = Sc(bt); o.msg1 = mul(T(0, 0, .06 * sin(t * 1.8)), Sc(1 + .05 * sin(t * 2.7)));
+    // мердж: два паростки сходяться, і розквітає квітка; мозок піднімає штангу; картка збільшується на місці (під нею в запеченому світлі темно); годинник сповільнюється
+    const q = c(4.4), go = wave(q, .12, .36), sm = Sc(1 - wave(q, .36, .42) + wave(q, .88, .97)), up = T(0, 0, .2 * hop(q, .12, .38)); o.mrg1 = mul(up, mul(T(.25 * go, 0, 0), sm)); o.mrg2 = mul(up, mul(T(-.25 * go, 0, 0), sm)); o.bloom = Sc(max(.02, wave(q, .38, .5) - wave(q, .88, .97) + .22 * hop(q, .46, .6))); o.lens = T(.05 * sin(t * 1.1), 0, .05 * sin(t * 1.7));
+    const lf = pulse(c(2.8), .05, .34, .62, .9); o.lift = T(0, 0, -.42 * (1 - lf)); o.brain = mul(T(0, 0, -.05 * (1 - lf)), Rz(.05 * sin(t * 1.4))); const cd = c(3.6); const ch = hop(cd, .2, .6); o.card = mul(T(0, 0, .05 * ch), mul(Rz(.1 * sin(t * 9) * ch), Sc(1 + .26 * ch))); o.hand = Ry(t * 1.05); o.slow = Ry(t * .7 + .62 * sin(t * .7));
     o.dhead = mul(Rz(.2 * sin(t * .9)), Ry(.13 * sin(t * 1.3 + 1))); o.dtail = Rz(.42 * sin(t * 9)); o.bubble = mul(T(0, 0, .05 * sin(t * 2)), Sc(1 + .05 * sin(t * 3.1)));
     o.ride = mul(T(0, .16 * sin(t * 1.7), 0), Rx(.1 * sin(t * 1.7 + 1.2))); o.kid1 = T(0, 0, .2 * abs(sin(t * 4.2))); o.kid2 = T(0, 0, .2 * abs(sin(t * 4.8 + 1)));
     // велетень: замах, камінь летить у пащу, щелепа клацає
