@@ -13,20 +13,40 @@ const VS = n => `#version 300 es
 precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec2 u; layout(location=2) in float g; uniform mat4 vp; uniform vec3 lo, sz; uniform vec4 m[${n * 3}]; uniform vec4 fx[${n}]; out vec2 uv; flat out vec4 f;
 void main() { int i = int(g + .5); vec4 q = vec4(lo + p * sz, 1.); uv = u; f = fx[i]; gl_Position = vp * vec4(dot(m[i*3], q), dot(m[i*3+1], q), dot(m[i*3+2], q), 1.); }`;
 const FS = `#version 300 es
-precision highp float; in vec2 uv; flat in vec4 f; uniform sampler2D a, b; uniform float k; uniform vec3 bg; out vec4 o;
-void main() { vec3 c = k <= 0. ? texture(a, uv).rgb : k >= 1. ? texture(b, uv).rgb : mix(texture(a, uv).rgb, texture(b, uv).rgb, k); c = mix(c, mix(vec3(dot(c, vec3(.3, .59, .11))), bg, .62), f.x); o = vec4(c * (1. + f.y) + f.y * .05, 1.); }`;
+precision highp float; in vec2 uv; flat in vec4 f; uniform sampler2D a, b; uniform float k; uniform vec3 bg; uniform vec4 fog; out vec4 o;
+void main() { vec3 c = k <= 0. ? texture(a, uv).rgb : k >= 1. ? texture(b, uv).rgb : mix(texture(a, uv).rgb, texture(b, uv).rgb, k); c = mix(c, mix(vec3(dot(c, vec3(.3, .59, .11))), bg, .62), f.x); c = c * (1. + f.y) + f.y * .05; float z = fog.a / gl_FragCoord.w; o = vec4(mix(fog.rgb, c, exp(-z * z)), 1.); }`;
 const VP = `#version 300 es
 precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 c; uniform mat4 vp, m; uniform vec3 tint; out vec3 N; out vec4 C;
 void main() { N = mat3(m) * n; C = vec4(c.rgb * tint, c.a); gl_Position = vp * m * vec4(p * 32.767, 1.); }`;
 const FP = `#version 300 es
-precision highp float; in vec3 N; in vec4 C; uniform float k; uniform vec4 flat_; out vec4 o;
-void main() { if (flat_.a > 0.) { o = flat_; return; } vec3 n = normalize(N); float d = max(dot(n, vec3(.689, -.278, .669)), 0.), s = n.z * .5 + .5; vec3 day = C.rgb * (vec3(.42, .47, .6) * (.55 + .45 * s) + vec3(.74, .66, .54) * d), nt = C.rgb * (vec3(.13, .16, .38) * (.6 + .6 * s) + vec3(.1, .12, .2) * d); nt = mix(nt, C.rgb * 1.15, C.a); day = mix(day, C.rgb, C.a * .6); o = vec4(mix(day, nt, k), 1.); }`;
-// пласкі ефекти на дорозі: тінь, коло доставки, світло фар
+precision highp float; in vec3 N; in vec4 C; uniform float k; uniform vec4 fog; out vec4 o;
+void main() { vec3 n = normalize(N); float d = max(dot(n, vec3(.689, -.278, .669)), 0.), s = n.z * .5 + .5; vec3 day = C.rgb * (vec3(.42, .47, .6) * (.55 + .45 * s) + vec3(.74, .66, .54) * d), nt = C.rgb * (vec3(.13, .16, .38) * (.6 + .6 * s) + vec3(.1, .12, .2) * d); nt = mix(nt, C.rgb * 1.15, C.a); day = mix(day, C.rgb, C.a * .6); float z = fog.a / gl_FragCoord.w; o = vec4(mix(fog.rgb, mix(day, nt, k), exp(-z * z)), 1.); }`;
+// пласкі ефекти на дорозі: тінь і світло фар
 const VQ = `#version 300 es
 precision highp float; layout(location=0) in vec2 p; uniform mat4 vp, m; out vec2 u; void main() { u = p; gl_Position = vp * m * vec4(p, 0., 1.); }`;
 const FQ = `#version 300 es
-precision highp float; in vec2 u; uniform vec4 c; uniform float md, t; out vec4 o;
-void main() { float r = length(u), a; if (md < .5) a = smoothstep(1., .35, max(abs(u.x), abs(u.y)) * .55 + r * .45); else if (md < 1.5) { a = smoothstep(.07, .0, abs(r - .86)) + smoothstep(.86, .0, r) * .28 + smoothstep(.09, .0, abs(r - fract(t))) * (1. - fract(t)) * .8; } else a = smoothstep(1., -.8, u.x) * smoothstep(1., .1, abs(u.y) / (.35 + .32 * (u.x + 1.))) * smoothstep(-1., -.8, u.x); a = clamp(a, 0., 1.) * c.a; o = vec4(c.rgb * a, md > 1.5 ? 0. : a); }`;
+precision highp float; in vec2 u; uniform vec4 c; uniform float md; out vec4 o;
+void main() { float r = length(u), a = md < .5 ? smoothstep(1., .35, max(abs(u.x), abs(u.y)) * .55 + r * .45) : smoothstep(1., -.8, u.x) * smoothstep(1., .1, abs(u.y) / (.35 + .32 * (u.x + 1.))) * smoothstep(-1., -.8, u.x); a = clamp(a, 0., 1.) * c.a; o = vec4(c.rgb * a, md > .5 ? 0. : a); }`;
+
+// небо для польоту: світанковий обрій, сонце або місяць із зорями, унизу море хмар
+const VK = `#version 300 es
+precision highp float; layout(location=0) in vec2 p; uniform vec3 r, u, d; uniform vec2 a, b; out vec3 v; void main() { gl_Position = vec4(p, 1., 1.); vec2 q = p * a + b; v = r * q.x + u * q.y - d; }`;
+const FK = `#version 300 es
+precision highp float; in vec3 v; uniform float k; uniform vec4 fog; out vec4 o;
+float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+void main() { vec3 d = normalize(v); float z = d.z, s = max(dot(d, normalize(vec3(.84, -.34, .42))), 0.);
+  vec3 day = mix(vec3(.87, .93, 1.), vec3(.25, .52, .96), pow(clamp(z * 1.5, 0., 1.), .62)); day = mix(day, vec3(1., .86, .72), exp(-abs(z) * 9.) * .42); day += vec3(1., .82, .5) * (pow(s, 260.) * 1.2 + pow(s, 12.) * .22);
+  vec3 nt = mix(vec3(.24, .25, .56), vec3(.035, .045, .17), pow(clamp(z * 1.7, 0., 1.), .6)); nt += vec3(.8, .86, 1.) * (smoothstep(.9975, .9982, s) + pow(s, 60.) * .28); vec2 g = vec2(atan(d.y, d.x) * 34., z * 40.), c = floor(g); float st = h(c); nt += vec3(.9, .94, 1.) * step(.93, st) * smoothstep(.16, .0, length(fract(g) - .5)) * clamp(z * 5., 0., 1.) * (st - .9) * 11.;
+  vec3 c0 = mix(day, nt, k); if (z < .02) { vec2 q = d.xy / max(-z, .02); float m = n(q * 1.7) * .6 + n(q * 4.3) * .4; vec3 sea = mix(mix(vec3(.72, .82, .98), vec3(1.), m), mix(vec3(.09, .1, .3), vec3(.27, .29, .6), m), k); c0 = mix(c0, mix(fog.rgb, sea, clamp(-z * 3.2, 0., 1.)), smoothstep(.02, -.06, z)); } o = vec4(c0, 1.); }`;
+// стрічки (сліди крил, шарф) та іскри
+const VL = `#version 300 es
+precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec4 c; uniform mat4 vp; out vec4 C; void main() { C = c; gl_Position = vp * vec4(p, 1.); }`;
+const FL = `#version 300 es
+precision highp float; in vec4 C; out vec4 o; void main() { o = vec4(C.rgb * C.a, C.a); }`;
+const VD = `#version 300 es
+precision highp float; layout(location=0) in vec4 p; layout(location=1) in vec4 c; uniform mat4 vp; uniform float s; out vec4 C; void main() { C = c; gl_Position = vp * vec4(p.xyz, 1.); gl_PointSize = clamp(p.w * s / gl_Position.w, 1., 220.); }`;
+const FD = `#version 300 es
+precision highp float; in vec4 C; out vec4 o; void main() { float r = length(gl_PointCoord - .5) * 2., a = (smoothstep(1., 0., r) * .55 + smoothstep(.42, .3, r)) * C.a; o = vec4(C.rgb * a, a * .35); }`;
 
 export async function load(base, big, theme, ver = '') {
   const cv = document.createElement('canvas'); cv.className = 'gl'; cv.setAttribute('aria-hidden', 'true');
@@ -47,7 +67,7 @@ export async function load(base, big, theme, ver = '') {
   const props = {}; for (const k in H.props) { const c = H.props[k], P = by(c * 6), Nn = by(c * 3), Cc = by(c * 4), d = new Uint8Array(c * 16); for (let i = 0; i < c; i++) { for (let a = 0; a < 3; a++) { d[i * 16 + a * 2] = P[(a * c + i) * 2]; d[i * 16 + a * 2 + 1] = P[(a * c + i) * 2 + 1]; d[i * 16 + 8 + a] = Nn[a * c + i]; } for (let a = 0; a < 4; a++) d[i * 16 + 12 + a] = Cc[a * c + i]; } const o = gl.createVertexArray(); gl.bindVertexArray(o); buf(d); attr(0, 3, gl.SHORT, true, 16, 0); attr(1, 3, gl.BYTE, true, 16, 8); attr(2, 4, gl.UNSIGNED_BYTE, true, 16, 12); props[k] = { o, c }; }
   const quad = gl.createVertexArray(); gl.bindVertexArray(quad); buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); attr(0, 2, gl.FLOAT, false, 0, 0);
   const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0, k = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < k; i++) { const a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
-  const A = prog(VS(H.blocks.length + H.parts.length), FS), B = prog(VP, FP), Q = prog(VQ, FQ);
+  const A = prog(VS(H.blocks.length + H.parts.length), FS), B = prog(VP, FP), Q = prog(VQ, FQ); let K = null, Lp = null, Dp = null, dyn = null, sv = null, dv = null;      // небо, стрічки й іскри створюємо, лише коли починається політ
 
   const GN = [...H.blocks, ...H.parts], id = Object.fromEntries(GN.map((k, i) => [k, i])), mats = new Float32Array(GN.length * 12), fx = new Float32Array(GN.length * 4), keys = H.blocks.slice(1), own = H.own;
   const piv = {}, ipv = {}; for (const k of H.parts) { piv[k] = H.piv[k]; ipv[k] = inv(piv[k]); }
@@ -55,11 +75,13 @@ export async function load(base, big, theme, ver = '') {
 
   // --- камера: масштаб і центр задаємо в пікселях сторінки, тому 3D точно лягає на картинку-заставку
   const cam = { x: -.1, y: H.OY + .1, z: .55, az: -45, el: 33, f: 5000, cx: 0, cy: 0 }, D = 62; let vp = I(), W = 1, Hh = 1, dpr = 1;
+  const free = c => { const dt = v => -(v[0] * c.p[0] + v[1] * c.p[1] + v[2] * c.p[2]), { r, u, d, f, near: nr, far: fr } = c; vp = mul([2 * f / W, 0, 0, 0, 0, 2 * f / Hh, 0, 0, -(c.ox || 0) * 2 / W, (c.oy || 0) * 2 / Hh, -(fr + nr) / (fr - nr), -1, 0, 0, -2 * fr * nr / (fr - nr), 0], [r[0], u[0], d[0], 0, r[1], u[1], d[1], 0, r[2], u[2], d[2], 0, dt(r), dt(u), dt(d), 1]); };
   const view = () => {
+    if (S.free) return free(S.free);
     const a = cam.az * RAD, e = cam.el * RAD, d = [cos(e) * cos(a), cos(e) * sin(a), sin(e)], r = [-sin(a), cos(a), 0], u = [-sin(e) * cos(a), -sin(e) * sin(a), cos(e)], p = [cam.x + d[0] * D, cam.y + d[1] * D, cam.z + d[2] * D], dt = v => -(v[0] * p[0] + v[1] * p[1] + v[2] * p[2]);
     const V = [r[0], u[0], d[0], 0, r[1], u[1], d[1], 0, r[2], u[2], d[2], 0, dt(r), dt(u), dt(d), 1], nr = 25, fr = 110; vp = mul([2 * cam.f / W, 0, 0, 0, 0, 2 * cam.f / Hh, 0, 0, 1 - 2 * cam.cx / W, 2 * cam.cy / Hh - 1, -(fr + nr) / (fr - nr), -1, 0, 0, -2 * fr * nr / (fr - nr), 0], V);
   };
-  const project = (x, y, z) => { const w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; return [((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w * .5 + .5) * W, (.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w * .5) * Hh]; };
+  const project = (x, y, z) => { const w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; return [((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w * .5 + .5) * W, (.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w * .5) * Hh, w]; };
   const pick = (px, py) => {      // промінь від камери в коробки кварталів
     const a = cam.az * RAD, e = cam.el * RAD, d = [cos(e) * cos(a), cos(e) * sin(a), sin(e)], r = [-sin(a), cos(a), 0], u = [-sin(e) * cos(a), -sin(e) * sin(a), cos(e)], X = (px - cam.cx) / cam.f, Y = -(py - cam.cy) / cam.f, v = [0, 1, 2].map(i => r[i] * X + u[i] * Y - d[i]), o = [cam.x, cam.y, cam.z].map((c, i) => c + d[i] * D); let best = null, bt = 1e9;
     for (const k of keys) { const [x, y] = H.cell[k], h = H.C / 2, lo = [x - h, y - h, -.3], hi = [x + h, y + h, max(.5, H.top[k] * .72)]; let t0 = 0, t1 = 1e9; for (let i = 0; i < 3; i++) { let p = (lo[i] - o[i]) / v[i], q = (hi[i] - o[i]) / v[i]; if (p > q) [p, q] = [q, p]; t0 = max(t0, p); t1 = min(t1, q); } if (t0 < t1 && t0 < bt) { bt = t0; best = k; } } return best;
@@ -95,40 +117,46 @@ export async function load(base, big, theme, ver = '') {
   const RX = [-1, 0, 1, 2].map(i => (i - .5) * H.P), RY = [-1, 0, 1, 2, 3].map(j => (j - .5) * H.P), dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]], open = (i, j, d) => { const a = i + dirs[d][0], b = j + dirs[d][1]; return a >= 0 && a < 4 && b >= 0 && b < 5; }, LANE = .23, CUT = .5;
   // рух: від вузла (i,j) у напрямку d; s = пройдений шлях; поворот по дузі, коли обрано nd
   class Car {
-    constructor(i, j, d, s, v, tint, kind = 'car') { Object.assign(this, { i, j, d, s, v, tint, kind, nd: null, wait: 0, a: d * PI / 2 }); this.place(); }
-    choose() { const o = [0, 1, 3].map(k => (this.d + k) % 4).filter(d => open(this.i + dirs[this.d][0], this.j + dirs[this.d][1], d)); return o[floor(Math.random() * o.length)]; }
+    constructor(i, j, d, s, v, tint) { Object.assign(this, { i, j, d, s, v, tint, nd: null, a: d * PI / 2 }); this.place(); }
+    choose() { const o = [0, 1, 3].map(k => (this.d + k) % 4).filter(d => open(this.i + dirs[this.d][0], this.j + dirs[this.d][1], d) && !S.shut?.(this.i + dirs[this.d][0], this.j + dirs[this.d][1], d)); return o[floor(Math.random() * o.length)]; }
     place() {
-      const [dx, dy] = dirs[this.d], L = H.P, x0 = RX[this.i], y0 = RY[this.j], ln = this.ln ?? LANE, on = s => [x0 + dx * s + dy * ln, y0 + dy * s - dx * ln]; let p, a = this.d * PI / 2; const e = L - CUT;
+      const [dx, dy] = dirs[this.d], L = H.P, x0 = RX[this.i], y0 = RY[this.j], ln = LANE, on = s => [x0 + dx * s + dy * ln, y0 + dy * s - dx * ln]; let p, a = this.d * PI / 2; const e = L - CUT;
       if (this.s <= e) p = on(this.s); else {      // дуга на перехресті
         const nd = this.nd ?? this.d, [ex, ey] = dirs[nd], X = x0 + dx * L, Y = y0 + dy * L, q = clamp((this.s - e) / (2 * CUT)), A0 = on(e), B0 = [X + ex * CUT + ey * ln, Y + ey * CUT - ex * ln];
         if (nd === this.d) p = [mix(A0[0], B0[0], q), mix(A0[1], B0[1], q)]; else { const C0 = dx ? [B0[0], A0[1]] : [A0[0], B0[1]]; p = [0, 1].map(k => (1 - q) ** 2 * A0[k] + 2 * q * (1 - q) * C0[k] + q * q * B0[k]); let da = (nd - this.d) * PI / 2; if (da > PI) da -= 2 * PI; if (da < -PI) da += 2 * PI; a += da * ease(q); }
       } this.x = p[0]; this.y = p[1]; this.a = a;
     }
     step(dt, all) {
-      if (this.kind === 'car') { let v = this.v; for (const o of all) if (o !== this) { const ax = o.x - this.x, ay = o.y - this.y, f = ax * cos(this.a) + ay * sin(this.a), l = abs(-ax * sin(this.a) + ay * cos(this.a)); if (f > 0 && f < 1.25 && l < .42 && (all.indexOf(o) < all.indexOf(this) || cos(o.a - this.a) > .7)) v = 0; } this.cv = mix(this.cv ?? v, v, min(1, dt * 7)); } else this.cv = this.v;
-      this.s += this.cv * dt; if (this.nd === null && this.s > H.P - CUT) this.nd = this.kind === 'car' ? this.choose() : this.steer(); if (this.s >= H.P + CUT) { const [dx, dy] = dirs[this.d]; this.i += dx; this.j += dy; this.d = this.nd; this.s -= H.P; this.nd = null; this.node?.(); } this.place();
+      let v = this.v; for (const o of all) if (o !== this) { const ax = o.x - this.x, ay = o.y - this.y, f = ax * cos(this.a) + ay * sin(this.a), l = abs(-ax * sin(this.a) + ay * cos(this.a)); if (f > 0 && f < 1.25 && l < .42 && (all.indexOf(o) < all.indexOf(this) || cos(o.a - this.a) > .7)) v = 0; } this.cv = mix(this.cv ?? v, v, min(1, dt * 7));
+      this.s += this.cv * dt; if (this.nd === null && this.s > H.P - CUT) this.nd = this.choose(); if (this.s >= H.P + CUT) { const [dx, dy] = dirs[this.d]; this.i += dx; this.j += dy; this.d = this.nd; this.s -= H.P; this.nd = null; } this.place();
     }
   }
   const paint = ['#FF6B4A', '#FFC53D', '#F4F4F8', '#4FC3A1', '#FF8FB1', '#7C8CFF'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)), cars = [[0, 0, 0, 1], [3, 1, 1, 2], [1, 4, 2, 1.4], [0, 3, 3, 2.2], [2, 2, 0, .8], [1, 1, 1, 3]].map(([i, j, d, s], k) => new Car(i, j, d, s, 1.25 + .16 * (k % 3), paint[k]));
 
   // --- кадр
-  const S = { t: 0, night: theme === 'night' ? 1 : 0, wn: theme === 'night' ? 1 : 0, base: 0, wbase: 0, bg: [.9, .93, 1], extra: null, sprites: [], cars, props: [], ground: [] };
-  const prop = (k, m, tint = [1, 1, 1], flat = null) => { const p = props[k]; gl.uniformMatrix4fv(B.u.m, false, m); gl.uniform3fv(B.u.tint, tint); gl.uniform4fv(B.u.flat_, flat || [0, 0, 0, 0]); gl.bindVertexArray(p.o); gl.drawArrays(gl.TRIANGLES, 0, p.c); };
+  const S = { free: null, fog: [0, 0, 0, 0], strips: [], dots: [], shade: [], t: 0, night: theme === 'night' ? 1 : 0, wn: theme === 'night' ? 1 : 0, base: 0, wbase: 0, bg: [.9, .93, 1], cars, props: [] };
+  const prop = (k, m, tint = [1, 1, 1]) => { const p = props[k]; gl.uniformMatrix4fv(B.u.m, false, m); gl.uniform3fv(B.u.tint, tint); gl.bindVertexArray(p.o); gl.drawArrays(gl.TRIANGLES, 0, p.c); };
   const flatq = (m, md, c) => { gl.uniformMatrix4fv(Q.u.m, false, m); gl.uniform1f(Q.u.md, md); gl.uniform4fv(Q.u.c, c); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+  const sky = night => {      // після містечка: небо лише там, де порожньо, далі прозорі сліди та іскри
+    if (!K) { K = prog(VK, FK); Lp = prog(VL, FL); Dp = prog(VD, FD); dyn = gl.createBuffer(); sv = gl.createVertexArray(); gl.bindVertexArray(sv); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); attr(0, 3, gl.FLOAT, false, 28, 0); attr(1, 4, gl.FLOAT, false, 28, 12); dv = gl.createVertexArray(); gl.bindVertexArray(dv); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); attr(0, 4, gl.FLOAT, false, 32, 0); attr(1, 4, gl.FLOAT, false, 32, 16); }
+    const c = S.free; gl.useProgram(K.p); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.uniform3fv(K.u.r, c.r); gl.uniform3fv(K.u.u, c.u); gl.uniform3fv(K.u.d, c.d); gl.uniform2f(K.u.a, W / 2 / c.f, Hh / 2 / c.f); gl.uniform2f(K.u.b, -(c.ox || 0) / c.f, (c.oy || 0) / c.f); gl.uniform1f(K.u.k, night); gl.uniform4fv(K.u.fog, S.fog); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, dyn);
+    if (S.strips.length) { gl.useProgram(Lp.p); gl.uniformMatrix4fv(Lp.u.vp, false, vp); gl.bindVertexArray(sv); for (const a of S.strips) { gl.bufferData(gl.ARRAY_BUFFER, a, gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLE_STRIP, 0, a.length / 7); } }
+    if (S.dots.length) { gl.useProgram(Dp.p); gl.uniformMatrix4fv(Dp.u.vp, false, vp); gl.uniform1f(Dp.u.s, c.f * dpr); gl.bindVertexArray(dv); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(S.dots.flat()), gl.DYNAMIC_DRAW); gl.drawArrays(gl.POINTS, 0, S.dots.length); }
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  };
   const fit = () => { const r = cv.getBoundingClientRect(); W = max(1, r.width); Hh = max(1, r.height); const w = Math.round(W * dpr), h = Math.round(Hh * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return r; };
   const draw = (dt, go = dt) => {      // dt для плавності, go для життя містечка: 0, коли рух зупинено
-    S.t += go; const q = 1 - exp(-dt * 9); for (const k of keys) { lift[k] = mix(lift[k], want[k], q); dim[k] = mix(dim[k], wdim[k], q); glow[k] = mix(glow[k], want[k] > .1 ? .07 : 0, q); } S.base = mix(S.base, S.wbase, q); S.night += clamp(S.wn - S.night, -dt * 1.3, dt * 1.3); if (go) for (const c of cars) c.step(go, S.van ? [...cars, S.van] : cars);
+    S.t += go; const q = 1 - exp(-dt * 9); for (const k of keys) { lift[k] = mix(lift[k], want[k], q); dim[k] = mix(dim[k], wdim[k], q); glow[k] = mix(glow[k], want[k] > .1 ? .07 : 0, q); } S.base = mix(S.base, S.wbase, q); S.night += clamp(S.wn - S.night, -dt * 1.3, dt * 1.3); if (go) for (const c of cars) c.step(go, cars);
     view(); pose(S.t); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
-    const d = tex.day || tex.night, nn = tex.night || tex.day, night = ease(S.night); gl.useProgram(A.p); gl.uniformMatrix4fv(A.u.vp, false, vp); gl.uniform3fv(A.u.lo, H.lo); gl.uniform3fv(A.u.sz, H.hi.map((v, i) => v - H.lo[i])); gl.uniform4fv(A.u.m, mats); gl.uniform4fv(A.u.fx, fx); gl.uniform1f(A.u.k, tex.day && tex.night ? night : 0); gl.uniform3fv(A.u.bg, S.bg); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nn); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d); gl.uniform1i(A.u.a, 0); gl.uniform1i(A.u.b, 1); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, ni, gl.UNSIGNED_INT, 0);
-    // тіні, кола, фари
-    gl.useProgram(Q.p); gl.uniformMatrix4fv(Q.u.vp, false, vp); gl.uniform1f(Q.u.t, S.t * .7); gl.bindVertexArray(quad); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const all = S.van ? [...cars, S.van] : cars;
-    for (const c of all) flatq(mul(T(c.x - .05, c.y + .02, .032), mul(Rz(c.a), Sc(c.kind === 'van' ? 1 : .72, .46, 1))), 0, [.05, .07, .2, .42]); for (const g of S.ground) { const m = mul(T(g.x, g.y, .036), Sc(g.r, g.r, 1)); flatq(m, 1, [...g.c, 1]); gl.depthFunc(gl.GREATER); flatq(m, 1, [...g.c, .6]); gl.depthFunc(gl.LESS); }
-    if (night > .02) for (const c of all) flatq(mul(T(c.x + cos(c.a) * 1.25, c.y + sin(c.a) * 1.25, .04), mul(Rz(c.a), Sc(.85, .8, 1))), 2, [1, .87, .55, .55 * night]); gl.depthMask(true); gl.disable(gl.BLEND);
-    gl.useProgram(B.p); gl.uniformMatrix4fv(B.u.vp, false, vp); gl.uniform1f(B.u.k, night); for (const c of cars) prop('car', mul(T(c.x, c.y, .03 + (c.z || 0)), mul(Rz(c.a), mul(Rx(c.roll || 0), Sc(1.05)))), c.tint); for (const p of S.props) prop(p.k, p.m, p.tint);
-    if (S.van) {      // спершу силует крізь будинки, потім сам фургон поверх
-      const m = S.van.model(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.enable(gl.CULL_FACE); prop('van', m, [1, 1, 1], [.17, .22, .94, .62]); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); const nt = 1 + S.night * .7, lit = [nt, nt, nt]; prop('van', m, lit); for (const e of S.van.extra || []) prop(e.k, e.m, lit);
-    }
+    const d = tex.day || tex.night, nn = tex.night || tex.day, night = ease(S.night); gl.useProgram(A.p); gl.uniformMatrix4fv(A.u.vp, false, vp); gl.uniform3fv(A.u.lo, H.lo); gl.uniform3fv(A.u.sz, H.hi.map((v, i) => v - H.lo[i])); gl.uniform4fv(A.u.m, mats); gl.uniform4fv(A.u.fx, fx); gl.uniform1f(A.u.k, tex.day && tex.night ? night : 0); gl.uniform3fv(A.u.bg, S.bg); gl.uniform4fv(A.u.fog, S.fog); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nn); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d); gl.uniform1i(A.u.a, 0); gl.uniform1i(A.u.b, 1); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, ni, gl.UNSIGNED_INT, 0);
+    // тіні, фари
+    gl.useProgram(Q.p); gl.uniformMatrix4fv(Q.u.vp, false, vp); gl.bindVertexArray(quad); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    for (const c of cars) flatq(mul(T(c.x - .05, c.y + .02, .032), mul(Rz(c.a), Sc(.72, .46, 1))), 0, [.05, .07, .2, .42]); for (const g of S.shade) flatq(g.m, 0, [.05, .07, .2, g.a]);
+    if (night > .02) for (const c of cars) flatq(mul(T(c.x + cos(c.a) * 1.25, c.y + sin(c.a) * 1.25, .04), mul(Rz(c.a), Sc(.85, .8, 1))), 1, [1, .87, .55, .55 * night]); gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.useProgram(B.p); gl.uniformMatrix4fv(B.u.vp, false, vp); gl.uniform1f(B.u.k, night); gl.uniform4fv(B.u.fog, S.fog); for (const c of cars) prop('car', mul(T(c.x, c.y, .03), mul(Rz(c.a), Sc(1.05))), c.tint); for (const p of S.props) prop(p.k, p.m, p.tint);
+    if (S.free) sky(night);
     gl.bindVertexArray(null);
   };
-  return { cv, cam, S, H, keys, want, wdim, lift, project, pick, draw, fit, Car, RX, RY, dirs, open, view, size: () => [W, Hh], dpr: v => { dpr = v; }, async theme(n) { if (!tex[n]) tex[n] = await texture(n); S.wn = n === 'night' ? 1 : 0; }, has: n => !!tex[n] };
+  return { cv, cam, S, H, keys, want, wdim, lift, project, pick, draw, fit, view, size: () => [W, Hh], dpr: v => { dpr = v; }, free() { cv.remove(); gl.getExtension('WEBGL_lose_context')?.loseContext(); }, async theme(n) { if (!tex[n]) tex[n] = await texture(n); S.wn = n === 'night' ? 1 : 0; }, has: n => !!tex[n] };
 }

@@ -205,7 +205,7 @@ ${body}</body>
     </div>
     <div class="under">
       <p class="hint">${t('Кожен квартал тут наша робота. Натисніть, щоб зайти.', 'Every block here is our work. Tap one to visit it.')} <span class="soon">${t('Потягніть, щоб покрутити.', 'Drag to turn the town.')}</span></p>
-      <button class="play soon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span><b>${t('Зіграти в кур’єра', 'Play the courier')}</b><small>${t('Мінігра на хвилину', 'A one-minute mini-game')}</small></span></button>
+      <button class="play soon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span><b>${t('Політ містечком', 'Fly through the town')}</b><small>${t('Мінігра на хвилину', 'A one-minute mini-game')}</small></span></button>
       <button class="still soon" type="button" data-on="${t('Зупинити рух', 'Pause motion')}" data-off="${t('Увімкнути рух', 'Resume motion')}">${t('Зупинити рух', 'Pause motion')}</button>
     </div>
   </section>
