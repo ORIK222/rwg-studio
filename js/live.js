@@ -1,0 +1,74 @@
+// Живе містечко на сторінці: лягає точно на картинку, крутиться, підлітає до кварталу, запускає гру
+const v = new URL(import.meta.url).search, { load, clamp, mix, ease } = await import('./town.js' + v);
+
+export async function init({ hero, city, viewer, panel, spots, cats, calm, theme, open }) {
+  const phone = matchMedia('(max-width: 899px)'), big = Math.max(innerWidth, innerHeight) * devicePixelRatio > 1500 && innerWidth > 700 && (navigator.deviceMemory ?? 8) >= 4;
+  const w = await load(document.body.dataset.assets, big, theme, v), { cam, S, H, keys } = w, D = 62, cv = w.cv; w.dpr(Math.min(Math.max(devicePixelRatio, 1.5), 2));
+  let mode = 'home', key = '', from = null, t0 = 0, dur = 1, lost = false, still = calm, dirty = 0, off = { x: 0, y: 0 }, hot = '', filter = '', wh = [1, 1], area = null, game = null;
+  const drag = { az: 0, el: 0, zoom: 1 }, aim = { ...drag }, bgOf = () => { const m = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); S.bg = [1, 3, 5].map(i => parseInt(m.slice(i, i + 2), 16) / 255); };
+  const wake = (ms = 1200) => { dirty = Math.max(dirty, performance.now() + ms); };
+
+  const base = {};
+
+  // --- куди дивиться камера в кожному режимі
+  const measure = () => { const r = w.fit(), c = city.getBoundingClientRect(); wh = w.size(); if (mode === 'home') { for (const s of spots) base[s.dataset.k] = [s.offsetLeft + s.offsetWidth / 2, s.offsetTop + s.offsetHeight]; off = { x: r.left - c.left, y: r.top - c.top }; area = { x: c.left - r.left, y: c.top - r.top, w: c.width }; } wake(); };
+  const goals = {
+    home() { const k = area.w / 2332; return { x: -.1, y: H.OY + .1, z: .55, az: -45 + drag.az + (still ? 0 : 1.6 * Math.sin(S.t * .35)), el: 33 + drag.el, f: 5266.67 * k, cx: area.x + 1196 * k, cy: area.y + 694 * k }; },
+    view() {
+      const p = panel.getBoundingClientRect(), a = p.top > 40 ? { x: 0, y: 0, w: wh[0], h: p.top } : { x: p.right, y: 0, w: wh[0] - p.right, h: wh[1] }, c = H.cell[key], top = H.top[key];
+      return { x: c[0], y: c[1], z: top * .36, az: -45 + drag.az + (still ? 0 : 3 * Math.sin(S.t * .4)), el: 30 + drag.el, f: D * Math.min(a.w / 7.1, a.h / (4.4 + top)) * drag.zoom, cx: a.x + a.w / 2, cy: a.y + a.h * .54 };
+    },
+    game() { return game.goal(wh); }
+  };
+  const go = (m, ms = 1000) => { from = { ...cam }; t0 = performance.now(); dur = calm ? 1 : ms; mode = m; };
+  const move = now => {
+    const q = 1 - Math.exp(-.016 * 11); for (const k in drag) drag[k] = mix(drag[k], aim[k], calm ? 1 : q); const g = goals[mode]();
+    if (!from) return Object.assign(cam, g); const u = clamp((now - t0) / dur), e = ease(u); for (const k in g) cam[k] = k === 'f' ? Math.exp(mix(Math.log(from.f), Math.log(g.f), e)) : mix(from[k], g[k], e);
+    if (mode === 'view' && from.f > g.f * .6) cam.f *= 1 - .3 * Math.sin(Math.PI * e); if (u >= 1) from = null;
+  };
+
+  // --- підписи над кварталами
+  const tag = Object.fromEntries(spots.map(s => [s.dataset.k, s]));
+  const labels = () => {      // табличка стоїть біля переднього кута кварталу, як назва вулиці, і не затуляє будинок
+    w.view(); const a = cam.az * Math.PI / 180, dx = Math.cos(a) * 2.95, dy = Math.sin(a) * 2.95; for (const k of keys) { const s = tag[k], c = H.cell[k], p = w.project(c[0] + dx, c[1] + dy, w.lift[k]), b = base[k]; s.firstElementChild.style.transform = `translate(${(p[0] + off.x - b[0]).toFixed(1)}px,${(p[1] + off.y - b[1]).toFixed(1)}px)`; } };
+  const heat = k => { if (k === hot) return; hot = k; paintAll(); };
+  const paintAll = () => { for (const k of keys) { const yes = !filter || cats[k]?.split(' ').includes(filter), on = mode === 'view' ? k === key : k === hot; w.want[k] = mode === 'game' ? 0 : on && mode === 'home' ? .42 : filter && yes && mode === 'home' ? .26 : 0; w.wdim[k] = mode === 'view' ? (k === key ? 0 : .72) : mode === 'home' && !yes ? .92 : 0; tag[k].classList.toggle('hot', k === hot); tag[k].classList.toggle('off', !yes); tag[k].classList.toggle('yes', !!filter && yes); } S.wbase = mode === 'view' ? .5 : mode === 'home' && filter ? .35 : 0; wake(); };
+
+  // --- кадр
+  let last = performance.now(), seen = true, n = 0, sum = 0, raf = 0;
+  const frame = now => {
+    raf = requestAnimationFrame(frame); const gap = now - last; if (lost || document.hidden || (mode === 'home' && !seen)) { last = now; return; } if (still && mode !== 'game' && now > dirty && !from) { last = now; return; }
+    const dt = Math.min(.05, gap / 1000); last = now; move(now); if (mode === 'game') game.step(dt); w.draw(dt, still && mode !== 'game' ? 0 : dt); if (mode === 'home') labels(); if (mode === 'game') game.after();
+    if (mode === 'home' && ++n > 20 && n <= 100) { sum += gap; if (n === 100) { const ms = sum / 80; if (ms > 27) { w.dpr(1); measure(); if (ms > 45) api.still(true); } } }      // повільний пристрій: менше пікселів, а то й зовсім без руху
+  };
+
+  // --- пальці й миша
+  let down = null, zoomed = new Map();
+  const xy = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { if (mode === 'game') return; zoomed.set(e.pointerId, e); down = { x: e.clientX, y: e.clientY, az: aim.az, el: aim.el, moved: false, id: e.pointerId }; api.touched = true; });
+  cv.addEventListener('pointermove', e => {
+    if (mode === 'game') return; if (down && down.id === e.pointerId) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.moved && Math.hypot(dx, dy) > 7) { down.moved = true; try { cv.setPointerCapture(e.pointerId); } catch {} cv.classList.add('grab'); heat(''); } if (down.moved) { aim.az = clamp(down.az - dx * .22, -50, 52); if (e.pointerType === 'mouse' || mode === 'view') aim.el = clamp(down.el + dy * .14, -9, 26); wake(); } return; }
+    if (e.pointerType === 'mouse') { const k = w.pick(...xy(e)); cv.style.cursor = k ? 'pointer' : 'grab'; if (mode === 'home') heat(k || ''); }
+  });
+  const up = e => { zoomed.delete(e.pointerId); if (!down || down.id !== e.pointerId) return; const d = down; down = null; cv.classList.remove('grab'); if (d.moved || e.type === 'pointercancel' || mode === 'game') return; const k = w.pick(...xy(e)); if (k && !(mode === 'view' && k === key)) open(k); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { if (mode === 'home' && !down) heat(''); });
+  cv.addEventListener('wheel', e => { if (mode !== 'view') return; e.preventDefault(); aim.zoom = clamp(aim.zoom * Math.exp(-e.deltaY * .0015), .7, 1.7); wake(); }, { passive: false });
+  spots.forEach(s => { const k = s.dataset.k; s.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') heat(k); }); s.addEventListener('focus', () => { if (s.matches(':focus-visible')) heat(k); }); s.addEventListener('blur', () => heat('')); });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; hero.classList.remove('live'); cv.remove(); });
+  new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(hero); addEventListener('resize', measure); new ResizeObserver(measure).observe(city);
+
+  // --- на телефоні підписи по черзі, щоб не затуляти будинки
+  let tour = 0; const order = ['tatko', 'trish', 'yae', 'surgery', 'rug', 'giant', 'plot']; const guide = () => { if (!phone.matches || calm) return; let i = 0; tour = setInterval(() => { if (mode !== 'home' || filter || still || !seen) return; if (api.touched || i >= order.length) { clearInterval(tour); heat(''); return; } heat(order[i++]); }, 2400); };
+
+  const swap = full => { const a = cv.getBoundingClientRect(); (full ? viewer : hero).prepend(cv); const b = w.fit() && cv.getBoundingClientRect(); wh = w.size(); cam.cx += a.left - b.left; cam.cy += a.top - b.top; };
+  const api = {
+    touched: false,
+    open(k) { const first = mode === 'home'; if (first) { const r = city.getBoundingClientRect(), near = r.bottom > 0 && r.top < innerHeight; swap(true); if (!near) { cam.cx = innerWidth / 2; cam.cy = innerHeight / 2; } } else if (mode === 'game') { game.stop(); game = null; } key = k; aim.az = aim.el = 0; aim.zoom = 1; hot = ''; go('view', first ? 1150 : 900); paintAll(); wake(2600); },
+    close() { if (mode === 'home') return; if (mode === 'game') { game.stop(); game = null; } aim.az = aim.el = 0; aim.zoom = 1; swap(false); measure(); hot = ''; go('home', 900); paintAll(); wake(2600); },
+    async play(ui) { const { start } = await import('./game.js' + v); if (mode === 'home') swap(true); game = start(w, { cv, viewer, phone, calm, ...ui, wake }); go('game', 1200); paintAll(); },
+    filter(c) { filter = c; hot = ''; api.touched = true; paintAll(); },
+    async theme(n) { await w.theme(n); bgOf(); wake(2500); },
+    still(on) { still = on; api.onstill?.(on); wake(); }, get isStill() { return still; }, w
+  };
+  bgOf(); hero.prepend(cv); measure(); paintAll(); move(performance.now()); w.draw(0, 0); labels(); raf = requestAnimationFrame(frame); hero.classList.add('live'); setTimeout(guide, 2500); return api;
+}
