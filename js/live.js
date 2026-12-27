@@ -30,8 +30,19 @@ export async function init({ hero, city, viewer, panel, spots, cats, calm, theme
   // --- підписи над кварталами
   const tag = Object.fromEntries(spots.map(s => [s.dataset.k, s]));
   const AT = { giant: [1.4, 2.2], mechat: [1.6, -1.6] };      // вперед і вбік від середини кварталу; решта стоїть на передньому куті
+  const nudge = {};      // куди зсунуто табличку після повороту містечка
   const labels = () => {      // табличка стоїть біля переднього кута кварталу, як назва вулиці, і не затуляє будинок
-    w.view(); const a = cam.az * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a); for (const k of keys) { const s = tag[k], c = H.cell[k], [f, q] = AT[k] || [2.95, 0], p = w.project(c[0] + ux * f - uy * q, c[1] + uy * f + ux * q, w.lift[k]), b = base[k]; s.firstElementChild.style.transform = `translate(${(p[0] + off.x - b[0]).toFixed(1)}px,${(p[1] + off.y - b[1]).toFixed(1)}px)`; } };
+    w.view(); const a = cam.az * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), far = clamp((Math.max(Math.abs(cam.az + 45), Math.abs(cam.el - 33) * 1.6) - 5) / 9), edge = H.C / 2 / Math.max(Math.abs(ux), Math.abs(uy));
+    for (const k of keys) {
+      const s = tag[k], c = H.cell[k], [f, q] = AT[k] || [2.95, 0], p = w.project(c[0] + ux * f - uy * q, c[1] + uy * f + ux * q, w.lift[k]), b = base[k], g = nudge[k] ||= [0, 0]; let to = [0, 0];
+      if (far) for (let i = 0; i <= 12; i++) {      // повернули: шукаємо найнижче місце, де табличка лежить на своєму кварталі, а не на сусідньому будинку
+        const d = i < 6 ? edge * (1 - i / 6) : 0, z = i < 6 ? 0 : H.top[k] * .72 * (i - 6) / 6, m = w.project(c[0] + ux * d, c[1] + uy * d, z + w.lift[k]);
+        if (w.pick(m[0], m[1] - 6) === k && w.pick(m[0], m[1] - 24) === k) { to = [m[0] - p[0], m[1] - p[1]]; break; }
+      }
+      for (const i of [0, 1]) g[i] = calm ? to[i] * far : mix(g[i], to[i] * far, .2);
+      s.firstElementChild.style.transform = `translate(${(p[0] + g[0] + off.x - b[0]).toFixed(1)}px,${(p[1] + g[1] + off.y - b[1]).toFixed(1)}px)`;
+    }
+  };
   const heat = k => { if (k === hot) return; hot = k; paintAll(); };
   const paintAll = () => { for (const k of keys) { const yes = !filter || cats[k]?.split(' ').includes(filter), on = mode === 'view' ? k === key : k === hot; w.want[k] = on && mode === 'home' ? .42 : filter && yes && mode === 'home' ? .26 : 0; w.wdim[k] = mode === 'view' ? (k === key ? 0 : .72) : mode === 'home' && !yes ? .92 : 0; tag[k].classList.toggle('hot', k === hot); tag[k].classList.toggle('off', !yes); tag[k].classList.toggle('yes', !!filter && yes); } S.wbase = mode === 'view' ? .5 : mode === 'home' && filter ? .35 : 0; wake(); };
 
@@ -48,7 +59,7 @@ export async function init({ hero, city, viewer, panel, spots, cats, calm, theme
   const xy = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => { if (mode === 'dive') return; zoomed.set(e.pointerId, e); down = { x: e.clientX, y: e.clientY, az: aim.az, el: aim.el, moved: false, id: e.pointerId }; api.touched = true; });
   cv.addEventListener('pointermove', e => {
-    if (mode === 'dive') return; if (down && down.id === e.pointerId) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.moved && Math.hypot(dx, dy) > 7) { down.moved = true; try { cv.setPointerCapture(e.pointerId); } catch {} cv.classList.add('grab'); heat(''); } if (down.moved) { aim.az = clamp(down.az - dx * .22, -50, 52); if (e.pointerType === 'mouse' || mode === 'view') aim.el = clamp(down.el + dy * .14, -9, 26); wake(); } return; }
+    if (mode === 'dive') return; if (down && down.id === e.pointerId) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.moved && Math.hypot(dx, dy) > 7) { down.moved = true; try { cv.setPointerCapture(e.pointerId); } catch {} cv.classList.add('grab'); hero.classList.add('turned'); heat(''); } if (down.moved) { aim.az = clamp(down.az - dx * .22, -50, 52); if (e.pointerType === 'mouse' || mode === 'view') aim.el = clamp(down.el + dy * .14, -9, 26); wake(); } return; }
     if (e.pointerType === 'mouse') { const k = w.pick(...xy(e)); cv.style.cursor = k ? 'pointer' : 'grab'; if (mode === 'home') heat(k || ''); }
   });
   const up = e => { zoomed.delete(e.pointerId); if (!down || down.id !== e.pointerId) return; const d = down; down = null; cv.classList.remove('grab'); if (d.moved || e.type === 'pointercancel' || mode === 'dive') return; const k = w.pick(...xy(e)); if (k && !(mode === 'view' && k === key)) open(k); };

@@ -21,13 +21,27 @@
   const picker = $('.choice'), state = () => { if (!picker) return; const s = $('.state', picker), v = choice(); s.textContent = s.dataset[v || 'none']; $$('button', picker).forEach(b => b.setAttribute('aria-pressed', b.dataset.c === v)); };
   if (ga) {
     if (picker) { picker.hidden = false; state(); $$('button', picker).forEach(b => b.addEventListener('click', () => decide(b.dataset.c))); }
-    if (choice() === 'yes') count(); else if (!choice() && !picker) setTimeout(() => {
+    if (choice() === 'yes') count(); else if (!choice() && !picker) (ask => {      // на телефоні питаємо після першого гортання, щоб не закривати містечко й кнопку гри
+      if (!matchMedia('(max-width: 899px)').matches) return setTimeout(ask, 4000);
+      const far = () => { const c = $('#contact').getBoundingClientRect(); if (scrollY > innerHeight * .7 && !root.classList.contains('locked') && (c.top > innerHeight || c.bottom < 0)) { removeEventListener('scroll', far); ask(); } }; addEventListener('scroll', far, { passive: true });
+    })(() => {
       const en = root.lang === 'en', box = document.createElement('section'); box.className = 'okay'; box.setAttribute('aria-label', en ? 'Cookies' : 'Файли cookie');
       box.innerHTML = `<p>${en ? 'May we count your visit? This is Google Analytics with cookies.' : 'Дозволите порахувати ваш візит? Це Google Analytics із cookie.'} <a class="in" href="${root.dataset.privacy}">${en ? 'Details' : 'Докладніше'}</a></p><div><button type="button">${en ? 'Decline' : 'Відхилити'}</button><button type="button">${en ? 'Allow' : 'Дозволити'}</button></div>`;
       const [no, yes] = $$('button', box); no.addEventListener('click', () => decide('no')); yes.addEventListener('click', () => decide('yes')); document.body.append(box);
-    }, 4000);
+    });
   }
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="https://www.upwork.com/"]'); if (a) track('open_upwork', { place: a.closest('.send') ? 'button' : 'link' }); });
+
+  // Заготовка повідомлення: послуга й робота підставляються самі, дописане людиною не чіпаємо
+  const msg = $('#msg'), put = {}, draft = (kind, value) => {
+    const name = msg.dataset[kind], line = new RegExp('^' + name + ':[ \\t]*(.*)$', 'm'), now = msg.value.match(line); if (!now || (now[1].trim() && now[1].trim() !== (put[kind] ?? msg.defaultValue.match(line)[1].trim()))) return;
+    put[kind] = value; msg.value = msg.value.replace(line, () => name + ': ' + value);
+  };
+  document.addEventListener('click', e => { const a = e.target.closest('a[data-need]'); if (a) draft('need', a.dataset.need); });
+  const copy = $('.copy'), label = copy?.textContent; copy?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(msg.value); } catch { msg.select(); if (!document.execCommand('copy')) return; }
+    copy.textContent = copy.dataset.done; copy.setAttribute('aria-live', 'polite'); setTimeout(() => { copy.textContent = label; }, 2500);
+  });
 
   // Меню на телефоні
   const burger = $('.burger'), top = $('.top'), menu = on => { top.classList.toggle('open', on); burger.setAttribute('aria-expanded', on); };
@@ -69,10 +83,11 @@
   const hero = $('.hero'), city = $('.city'), panel = $('.panel'), cards = $$('.card[data-k]'), order = cards.map(c => c.dataset.k), byKey = Object.fromEntries(cards.map(c => [c.dataset.k, c])), body = $('.body', panel), name = $('#v-name'), rest = $$('body > header, body > main, body > footer, body > .skip');
   let cur = '', back = null, yPos = 0, pushed = false;
   const lock = on => { rest.forEach(e => { e.inert = on; }); root.classList.toggle('locked', on); };
+  const pane = $('.scroll', panel), cut = () => pane.classList.toggle('cut', pane.scrollHeight - pane.clientHeight - pane.scrollTop > 12); pane.addEventListener('scroll', cut, { passive: true }); new ResizeObserver(cut).observe(pane);
   const fill = k => {
-    const c = byKey[k], i = order.indexOf(k); name.textContent = $('h3', c).textContent; $('.kind', panel).textContent = $('.kind', c).textContent; $('.count', panel).textContent = `${i + 1} / ${order.length}`; body.replaceChildren(...[...$('.full', c).cloneNode(true).childNodes]); $$('img', body).forEach(m => { m.loading = 'eager'; }); panel.classList.toggle('lean', !$('img', body));
+    const c = byKey[k], i = order.indexOf(k); name.textContent = $('h3', c).textContent; $('.kind', panel).textContent = $('.kind', c).textContent; $('.count', panel).textContent = `${i + 1} / ${order.length}`; body.replaceChildren(...[...$('.full', c).cloneNode(true).childNodes]); const go = $('.go', body); if (go) body.prepend(go); $$('img', body).forEach(m => { m.loading = 'eager'; m.addEventListener('load', cut); }); panel.classList.toggle('lean', !$('img', body));
     let pic = $('.still-pic', viewer); if (!live) { if (!pic) { pic = new Image(); pic.className = 'still-pic'; pic.alt = ''; viewer.prepend(pic); } pic.src = $('.lot', c).src.replace('-440', '-880'); } else pic?.remove();
-    $('.scroll', panel).scrollTop = 0; if (!calm) $('.scroll', panel).animate({ opacity: [0, 1], transform: ['translateY(14px)', 'none'] }, { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    pane.scrollTop = 0; requestAnimationFrame(cut); if (!calm) $('.scroll', panel).animate({ opacity: [0, 1], transform: ['translateY(14px)', 'none'] }, { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
   };
   const open = (k, hist = true) => {
     if (k === 'plot') return toForm(); if (!byKey[k]) return; const first = viewer.hidden;
@@ -85,14 +100,18 @@
   const toForm = () => { if (viewer.hidden) return location.assign('#contact'); hide(true); pushed = false; history.replaceState(null, '', '#contact'); $('#contact').scrollIntoView({ behavior: 'instant' }); $('.ask h2').focus({ preventScroll: true }); };
   const step = d => open(order[(order.indexOf(cur) + d + order.length) % order.length]);
   $('.back', panel).addEventListener('click', shut); $('.prev', panel).addEventListener('click', () => step(-1)); $('.next', panel).addEventListener('click', () => step(1));
-  $('.want', panel).addEventListener('click', e => { e.preventDefault(); toForm(); });
+  $('.want', panel).addEventListener('click', e => { e.preventDefault(); if (cur) { draft('like', name.textContent); draft('need', byKey[cur].dataset.need); } toForm(); });
   addEventListener('keydown', e => { if (viewer.hidden || viewer.classList.contains('gaming')) return; if (e.key === 'Escape') shut(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
   addEventListener('popstate', () => { const k = location.hash.match(/^#p-(\w+)$/)?.[1]; if (k && byKey[k]) open(k, false); else { pushed = false; hide(); } });
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#p-"]'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(a.getAttribute('href').slice(3)); return; } const c = e.target.closest('.card[data-k]'); if (c && !e.target.closest('a')) open(c.dataset.k); });
   const h0 = location.hash.match(/^#p-(\w+)$/)?.[1]; if (h0) { open(h0, false); addEventListener('load', () => { if (cur) panel.focus({ preventScroll: true }); }); }
 
-  // Вибір напряму на мапі; друге натискання повертає всі квартали
-  const chips = $$('.pick button'); chips.forEach(b => b.addEventListener('click', () => { const c = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.c; chips.forEach(x => x.setAttribute('aria-pressed', x.dataset.c === c)); live?.filter(c); city.dataset.pick = c; $$('.spot').forEach(s => s.classList.toggle('off', !!c && !(byKey[s.dataset.k]?.dataset.c || '').split(' ').includes(c))); }));
+  // Вибір напряму діє і на містечко, і на список робіт; друге натискання повертає все
+  const chips = $$('.pick button'), kinds = x => (x?.dataset.c || '').split(' ');
+  chips.forEach(b => b.addEventListener('click', () => {
+    const c = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.c; chips.forEach(x => x.setAttribute('aria-pressed', x.dataset.c === c)); live?.filter(c); city.dataset.pick = c;
+    $$('.spot').forEach(s => s.classList.toggle('off', !!c && !kinds(byKey[s.dataset.k]).includes(c))); cards.forEach(x => { x.hidden = !!c && !kinds(x).includes(c); });
+  }));
 
   // Живе 3D вантажимо після сторінки, щоб не гальмувати перший екран
   const net = navigator.connection, can = !net?.saveData && !/2g|3g/.test(net?.effectiveType || '') && 'DecompressionStream' in window && (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })(), play = $('.play'), still = $('.still[data-on]'), soon = $$('.soon'), none = () => soon.forEach(e => { e.hidden = true; });
