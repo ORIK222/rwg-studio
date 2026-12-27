@@ -3,9 +3,8 @@
   const calm = !root.classList.contains('anim'), keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   let live = null;
 
-  // Мова: нікого не перекидаємо, лише підказуємо, що є англійська
+  // Мова: вибір людини головніший за автоматичний (правило FOREIGN у tools/build.mjs)
   $$('.lang a').forEach(a => a.addEventListener('click', () => keep('rwg-lang', a.lang)));
-  const also = $('.also'); if (also) { $('a', also).addEventListener('click', () => keep('rwg-lang', 'en')); $('button', also).addEventListener('click', () => { root.classList.remove('say-en'); keep('rwg-lang', 'uk'); }); }
 
   // Google Analytics вмикається лише після дозволу
   const ga = root.dataset.ga, prod = location.hostname === 'rwgstudio.com.ua', choice = () => { try { const [v, d] = (localStorage.getItem('rwg-stats') || '').split(' '); return v && Date.now() - d < 365 * 864e5 ? v : ''; } catch { return ''; } }; let on = false;
