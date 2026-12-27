@@ -29,8 +29,9 @@ export async function init({ hero, city, viewer, panel, spots, cats, calm, theme
 
   // --- підписи над кварталами
   const tag = Object.fromEntries(spots.map(s => [s.dataset.k, s]));
+  const AT = { giant: [1.4, 2.2], mechat: [1.6, -1.6] };      // вперед і вбік від середини кварталу; решта стоїть на передньому куті
   const labels = () => {      // табличка стоїть біля переднього кута кварталу, як назва вулиці, і не затуляє будинок
-    w.view(); const a = cam.az * Math.PI / 180, dx = Math.cos(a) * 2.95, dy = Math.sin(a) * 2.95; for (const k of keys) { const s = tag[k], c = H.cell[k], n = k === 'giant' ? .3 : 1, p = w.project(c[0] + dx * n, c[1] + dy * n, w.lift[k]), b = base[k]; s.firstElementChild.style.transform = `translate(${(p[0] + off.x - b[0]).toFixed(1)}px,${(p[1] + off.y - b[1]).toFixed(1)}px)`; } };
+    w.view(); const a = cam.az * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a); for (const k of keys) { const s = tag[k], c = H.cell[k], [f, q] = AT[k] || [2.95, 0], p = w.project(c[0] + ux * f - uy * q, c[1] + uy * f + ux * q, w.lift[k]), b = base[k]; s.firstElementChild.style.transform = `translate(${(p[0] + off.x - b[0]).toFixed(1)}px,${(p[1] + off.y - b[1]).toFixed(1)}px)`; } };
   const heat = k => { if (k === hot) return; hot = k; paintAll(); };
   const paintAll = () => { for (const k of keys) { const yes = !filter || cats[k]?.split(' ').includes(filter), on = mode === 'view' ? k === key : k === hot; w.want[k] = on && mode === 'home' ? .42 : filter && yes && mode === 'home' ? .26 : 0; w.wdim[k] = mode === 'view' ? (k === key ? 0 : .72) : mode === 'home' && !yes ? .92 : 0; tag[k].classList.toggle('hot', k === hot); tag[k].classList.toggle('off', !yes); tag[k].classList.toggle('yes', !!filter && yes); } S.wbase = mode === 'view' ? .5 : mode === 'home' && filter ? .35 : 0; wake(); };
 

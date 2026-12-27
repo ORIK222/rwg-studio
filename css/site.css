@@ -4,9 +4,9 @@
 :root {
   --bg: #E4EBFB; --ink: #141936; --soft: #474F73; --line: #BECAEA; --edge: #7683B4; --cob: #2B39F0; --link: #2330D9; --field: #F6F8FF; --tint: #D3DDFA;
   --pad: clamp(20px, 4vw, 72px); --shade: 0 24px 50px -22px rgb(32 44 110 / .45);
-  color-scheme: light; --lines: url(../assets/town/lines-b-1100.webp);
+  color-scheme: light; --lines: url(../assets/town/lines-c-1100.webp);
 }
-@media (min-width: 900px) { :root { --lines: url(../assets/town/lines-b-2000.webp); } }
+@media (min-width: 900px) { :root { --lines: url(../assets/town/lines-c-2000.webp); } }
 @media (min-width: 1784px) { :root { --pad: calc((100vw - 1640px) / 2); } }
 [data-theme="night"] {
   --bg: #0C1030; --ink: #EFF2FF; --soft: #AEB7E0; --line: #2B346D; --edge: #6470B8; --cob: #4553FF; --link: #A9B2FF; --field: #141A45; --tint: #1E2763;

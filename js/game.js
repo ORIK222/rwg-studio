@@ -7,7 +7,7 @@ const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 const ROWS = [
   [5, 5, .5, () => [0, 0]], [8.9, 8, .46, u => [.95, u - .5]], [13.4, 9, .44, u => [.95 * cos(PI * u), .8 * sin(PI * u)]], [19.2, 8, .46, u => [-.95, .6 - 1.2 * u]], [25, 8, .44, u => [-.95 * cos(PI * u), -.8 * sin(PI * u)]],
   [30.6, 10, .42, u => [.92 * cos(2 * PI * u), .85 * sin(2 * PI * u)]], [36.6, 7, .48, u => [.95, .9 * u - .7]], [41.4, 10, .4, u => [-.92 * sin(2 * PI * u), .85 * cos(2 * PI * u)]], [46.8, 7, .46, u => [-.95, .8 - 1.2 * u]], [51.8, 7, .46, u => [-.95 * cos(PI * u), .85 * sin(PI * u)]], [56.6, 5, .5, u => [.95 - .7 * u, -.4 * (1 - u)]]
-], RINGS = [[7.9, .6, -.2], [18.2, -.95, .4], [24, -.95, -.5], [29.4, .9, .3], [35.6, .95, -.4], [40.4, .5, .6], [45.9, -.5, .8], [50.8, -.95, 0], [55.7, .95, -.2]], BALLS = [[12.7, .2, .9], [17.6, -.2, -.9], [23.2, -.1, -.9], [28.9, .1, .95], [35, 0, -.95], [40, -.2, 0], [50.2, 0, .5], [55.2, 0, -.9]];
+], RINGS = [[7.9, .6, -.2], [18.2, -.95, .4], [24.4, -.95, -.45], [29.4, .9, .3], [35, .95, -.45], [40.4, .5, .6], [45.9, -.5, .8], [50.8, -.95, 0], [55.7, .95, -.2]], BALLS = [[12.7, .2, .9], [17.6, -.2, -.9], [23.2, -.1, -.9], [28.9, .1, .95], [36.4, 0, -.95], [40, -.2, 0], [50.2, 0, .5], [55.2, 0, -.9]];
 const HUE = [[1, .35, .24], [.2, .27, .98], [1, .77, .2], [.28, .77, .62], [1, .52, .72]];
 
 export async function start(ui) {
@@ -126,9 +126,10 @@ export async function start(ui) {
     const d = nrm(sub(p, l)); let r = nrm(crs([0, 0, 1], d)), up = crs(d, r); const c = cos(cr), n = sin(cr); [r, up] = [add([r[0] * c, r[1] * c, r[2] * c], up, -n), add([up[0] * c, up[1] * c, up[2] * c], r, n)]; eye = p; S.free = { p, r, u: up, d, f, ox: sx, oy: sy, near: .06, far: 95 };
   };
   const hid = (k, c, z) => w.keys.some(o => { if (o === k) return false; const b = H.cell[o], lo = [b[0] - 1.5, b[1] - 1.4, 0], hi = [b[0] + 1.5, b[1] + 1.4, H.top[o] * .62], g = [c[0] - eye[0], c[1] - eye[1], z - eye[2]]; let a = 0, e = .9; for (let i = 0; i < 3; i++) { let m = (lo[i] - eye[i]) / g[i], n = (hi[i] - eye[i]) / g[i]; if (m > n) [m, n] = [n, m]; a = max(a, m); e = min(e, n); } return a < e; });
+  const HI = { giant: 3.05, doc: H.top.doc * .98 };      // назва над мордою, а не на ній
   const labels = () => {      // біля будинків, повз які летимо, коротко назва
     const [W, Hh] = w.size(), top = [], put = (e, x, y) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; };
-    if (state === 'run' && near1 < .3) for (const k of w.keys) { const c = H.cell[k], z = min(2.15, H.top[k] * .72), d = hypot(c[0] - eye[0], c[1] - eye[1]); if (d > 8.5 || d < 2.4) continue; const p = w.project(c[0], c[1], z); if (p[2] < 1.500 || p[0] < 60 || p[0] > W - 60 || p[1] < 90 || p[1] > Hh * .7) continue; if (!hid(k, c, z)) top.push([d, k, p]); }
+    if (state === 'run' && near1 < .3) for (const k of w.keys) { const c = H.cell[k], z = HI[k] || min(2.15, H.top[k] * .72), d = hypot(c[0] - eye[0], c[1] - eye[1]); if (d > 8.5 || d < 2.4) continue; const p = w.project(c[0], c[1], z); if (p[2] < 1.500 || p[0] < 60 || p[0] > W - 60 || p[1] < 90 || p[1] > Hh * .7) continue; if (!hid(k, c, z)) top.push([d, k, p]); }
     top.sort((a, b) => a[0] - b[0]); const now = new Set(); for (const [d, k, p] of top.slice(0, big ? 2 : 1)) { now.add(k); let e = pips.get(k); if (!e) { e = document.createElement('span'); e.className = 'pin' + (k === 'plot' ? ' yours' : ''); e.textContent = ui.names[k]; pins.append(e); pips.set(k, e); } e.classList.add('on'); put(e, p[0], p[1]); } for (const [k, e] of pips) if (!now.has(k)) e.classList.remove('on');
     const m = w.project(pos[0], pos[1], pos[2] + .34); tag.hidden = !(state === 'ready' || time < 3.5) || state === 'end'; put(tag, m[0], m[1] - 4);
   };
