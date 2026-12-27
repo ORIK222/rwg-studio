@@ -221,7 +221,7 @@ ${body}</body>
       <p>${t('Невелика студія з Рівного. Ведемо проєкт від ідеї до релізу, а після запуску підтримуємо.', 'A small studio from Rivne, Ukraine. We take a project from idea to release and support it after launch.')}</p>
       <div class="cta"><a class="btn" href="#contact">${t('Обговорити проєкт', 'Discuss a project')}</a><a class="more" href="#services">${t('Послуги й ціни', 'Services and prices')}</a></div>
     </div>
-    <div class="pick soon" role="group" aria-label="${t('Показати на мапі', 'Show on the map')}">${[['', t('Усі', 'All')], ...KINDS.map(k => [k, CAT[k]])].map(([k, n], i) => `<button type="button" data-c="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
+    <div class="pick" role="group" aria-label="${t('Показати на мапі', 'Show on the map')}">${[['', t('Усі', 'All')], ...KINDS.map(k => [k, CAT[k]])].map(([k, n], i) => `<button type="button" data-c="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
     <div class="city" style="aspect-ratio:var(--ar)">
       ${pic('day', 'town t-day', t('Іграшкове 3D-містечко: кожен квартал показує один проєкт', 'A toy 3D town where every block shows one project'), heroSizes, 'loading="lazy"')}
       ${pic('night', 'town t-night', t('Нічне 3D-містечко: кожен квартал показує один проєкт', 'The toy 3D town at night: every block shows one project'), heroSizes)}

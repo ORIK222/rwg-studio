@@ -103,7 +103,7 @@ html:not(.js) :is(.sky, .burger, .pick) { display: none; }
 .soon { visibility: hidden; } html:not(.js) .under button { display: none; }
 .still { border: 0; background: none; padding: 0 2px; min-height: 44px; font-size: 14px; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 480px) { .hero .pick button:first-child { display: none; } .pick { gap: 6px; } .pick button { padding-inline: 14px; } .intro .cta { gap: 6px 18px; } .intro .btn { padding-inline: 19px; } }
-@media (max-width: 899px) { .live .spot:not(.hot, .yes, :focus-visible) { opacity: 0; } .live .spot:not(.hot, .yes, :focus-visible) span { pointer-events: none; } .city:not(.x) .spot span { font-size: 13px; padding: 6px 10px 7px; } .hero:not(.live) .spot span { opacity: 0; } }
+@media (max-width: 899px) { .live .spot:not(.hot, .yes, :focus-visible) { opacity: 0; } .live .spot:not(.hot, .yes, :focus-visible) span { pointer-events: none; } .city:not(.x) .spot span { font-size: 13px; padding: 6px 10px 7px; } .hero:not(.live) .spot span { opacity: 0; } .hero:not(.live) .city:is([data-pick=game], [data-pick=vr], [data-pick=app], [data-pick=site]) .spot span { opacity: 1; } }
 @media (min-width: 700px) { .city { width: 100vw; margin-left: 0; } .hero:not(.live) .spot span { opacity: 1; } }
 @media (min-width: 961px) {
   .hero { --h: clamp(560px, calc(100svh - 68px), 1040px); height: var(--h); }

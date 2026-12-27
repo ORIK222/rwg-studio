@@ -4,14 +4,14 @@ const v = new URL(import.meta.url).search, { load, clamp, mix, ease } = await im
 export async function init({ hero, city, viewer, panel, spots, cats, calm, theme, open }) {
   const phone = matchMedia('(max-width: 899px)'), big = Math.max(innerWidth, innerHeight) * devicePixelRatio > 1500 && innerWidth > 700 && (navigator.deviceMemory ?? 8) >= 4;
   const w = await load(document.body.dataset.assets, big, theme, v), { cam, S, H, keys } = w, D = 62, cv = w.cv; w.dpr(Math.min(Math.max(devicePixelRatio, 1.5), 2));
-  let mode = 'home', key = '', from = null, t0 = 0, dur = 1, lost = false, still = calm, dirty = 0, off = { x: 0, y: 0 }, hot = '', filter = '', wh = [1, 1], area = null, game = null, turn = 0;
+  let mode = 'home', key = '', from = null, t0 = 0, dur = 1, lost = false, still = calm, dirty = 0, off = { x: 0, y: 0 }, left = 0, hot = '', filter = '', wh = [1, 1], area = null, game = null, turn = 0;
   const drag = { az: 0, el: 0, zoom: 1 }, aim = { ...drag }, bgOf = () => { const m = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); S.bg = [1, 3, 5].map(i => parseInt(m.slice(i, i + 2), 16) / 255); };
   const wake = (ms = 1200) => { dirty = Math.max(dirty, performance.now() + ms); };
 
   const base = {};
 
   // --- куди дивиться камера в кожному режимі
-  const measure = () => { const r = w.fit(), c = city.getBoundingClientRect(); wh = w.size(); if (mode === 'home') { for (const s of spots) base[s.dataset.k] = [s.offsetLeft + s.offsetWidth / 2, s.offsetTop + s.offsetHeight]; off = { x: r.left - c.left, y: r.top - c.top }; area = { x: c.left - r.left, y: c.top - r.top, w: c.width }; } wake(); };
+  const measure = () => { const r = w.fit(), c = city.getBoundingClientRect(); wh = w.size(); if (mode === 'home') { for (const s of spots) { const e = s.firstElementChild; base[s.dataset.k] = [s.offsetLeft + e.offsetLeft + e.offsetWidth / 2, s.offsetTop + e.offsetTop + e.offsetHeight, e.offsetWidth / 2 + 6]; } left = r.left; off = { x: r.left - c.left, y: r.top - c.top }; area = { x: c.left - r.left, y: c.top - r.top, w: c.width }; } wake(); };
   const goals = {
     home() { const k = area.w / 2332; return { x: -.1, y: H.OY + .1, z: .55, az: -45 + drag.az + (still ? 0 : 1.6 * Math.sin(S.t * .35)), el: 33 + drag.el, f: 5266.67 * k, cx: area.x + 1196 * k, cy: area.y + 694 * k }; },
     view() {
@@ -40,7 +40,8 @@ export async function init({ hero, city, viewer, panel, spots, cats, calm, theme
         if (w.pick(m[0], m[1] - 6) === k && w.pick(m[0], m[1] - 24) === k) { to = [m[0] - p[0], m[1] - p[1]]; break; }
       }
       for (const i of [0, 1]) g[i] = calm ? to[i] * far : mix(g[i], to[i] * far, .2);
-      s.firstElementChild.style.transform = `translate(${(p[0] + g[0] + off.x - b[0]).toFixed(1)}px,${(p[1] + g[1] + off.y - b[1]).toFixed(1)}px)`;
+      const x = clamp(p[0] + g[0] + left, b[2], Math.max(b[2], innerWidth - b[2])) - left;      // табличка не виходить за край екрана
+      s.firstElementChild.style.transform = `translate(${(x + off.x - b[0]).toFixed(1)}px,${(p[1] + g[1] + off.y - b[1]).toFixed(1)}px)`;
     }
   };
   const heat = k => { if (k === hot) return; hot = k; paintAll(); };
