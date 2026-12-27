@@ -9,5 +9,5 @@
 - Картинки містечка: `assets/town`. Літера `-b` у назвах означає версію містечка: коли картинки змінюються, поставте наступну в `tools/build.mjs`, `css/site.css` і `misto/images.mjs`, щоб браузери не показували старі. Де стоїть кожен квартал: `tools/town.json`.
 - Попередні вигляди сайту: коміт `c573e26` (містечко картинкою) і гілка `stara-versiia`.
 - `googlebc41227583787a03.html` підтверджує сайт у Google Search Console, не видаляйте його.
-- Google Analytics: номер потоку стоїть у `tools/build.mjs` (`GA`). Код вмикається в `js/site.js` лише після дозволу відвідувача й лише на rwgstudio.com.ua. Події: `send_telegram`, `send_whatsapp`, `send_email`, `open_project`, `game_start`, `game_finish`. Текст повідомлення туди не передається, тому в налаштуваннях потоку вимкнено «Кліки зовнішніх посилань».
+- Google Analytics: номер потоку стоїть у `tools/build.mjs` (`GA`). Код вмикається в `js/site.js` лише після дозволу відвідувача й лише на rwgstudio.com.ua. Події: `open_upwork`, `open_project`, `game_start`, `game_finish`.
 - Шрифт Geologica лежить у `assets/font` (ліцензія OFL там же).

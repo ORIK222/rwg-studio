@@ -1,13 +1,13 @@
 (() => {
   const root = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
-  const calm = !root.classList.contains('anim'), keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} }, pc = matchMedia('(pointer: fine)').matches;
+  const calm = !root.classList.contains('anim'), keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   let live = null;
 
   // Мова: нікого не перекидаємо, лише підказуємо, що є англійська
   $$('.lang a').forEach(a => a.addEventListener('click', () => keep('rwg-lang', a.lang)));
   const also = $('.also'); if (also) { $('a', also).addEventListener('click', () => keep('rwg-lang', 'en')); $('button', also).addEventListener('click', () => { root.classList.remove('say-en'); keep('rwg-lang', 'uk'); }); }
 
-  // Google Analytics вмикається лише після дозволу. Текст повідомлення туди не потрапляє
+  // Google Analytics вмикається лише після дозволу
   const ga = root.dataset.ga, prod = location.hostname === 'rwgstudio.com.ua', choice = () => { try { const [v, d] = (localStorage.getItem('rwg-stats') || '').split(' '); return v && Date.now() - d < 365 * 864e5 ? v : ''; } catch { return ''; } }; let on = false;
   const track = (name, data) => { if (on) gtag('event', name, data); if (!prod) (window.__ev ||= []).push([name, data, on]); };
   const count = () => {
@@ -28,7 +28,7 @@
       const [no, yes] = $$('button', box); no.addEventListener('click', () => decide('no')); yes.addEventListener('click', () => decide('yes')); document.body.append(box);
     }, 4000);
   }
-  document.addEventListener('click', e => { const h = e.target.closest('a[href]')?.href || '', n = h.startsWith('https://t.me/') ? 'send_telegram' : h.startsWith('https://wa.me/') ? 'send_whatsapp' : h.startsWith('mailto:') ? 'send_email' : ''; if (n) track(n, { topic: $('form')?.k?.value || '' }); });
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="https://www.upwork.com/"]'); if (a) track('open_upwork', { place: a.closest('.send') ? 'button' : 'link' }); });
 
   // Меню на телефоні
   const burger = $('.burger'), top = $('.top'), menu = on => { top.classList.toggle('open', on); burger.setAttribute('aria-expanded', on); };
@@ -45,14 +45,6 @@
     const vt = document.startViewTransition(set); await vt.ready.catch(() => {});
     root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px at ${x}px ${y}px)`] }, { duration: 900, easing: 'cubic-bezier(.5,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
   });
-
-  // Заявка: текст сам переходить у чат або лист, на сайті нічого не зберігаємо
-  const form = $('form'), tg = $('.tg'), wa = $('.wa'), ml = $('.ml'), copy = $('.copy');
-  const write = () => { const k = form.k.value, m = form.m.value.trim(), s = form.dataset.hi + (k ? ': ' + k.toLowerCase().replace('ar / vr', 'AR / VR') : '') + '.' + (m ? '\n\n' + m : ''); for (const a of [tg, wa]) a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent(s); ml.href = `mailto:${copy.textContent.includes('@') ? copy.textContent : copy.dataset.mail}?subject=${encodeURIComponent(form.dataset.subject + (k ? ': ' + k : ''))}&body=${encodeURIComponent(s)}`; };
-  copy.dataset.mail = copy.textContent; form.addEventListener('input', write); form.addEventListener('submit', e => e.preventDefault()); write();
-  copy.addEventListener('click', () => navigator.clipboard?.writeText(copy.dataset.mail).then(() => { copy.textContent = copy.dataset.done; setTimeout(() => { copy.textContent = copy.dataset.mail; }, 1800); }, () => {}));
-  const ask = (kind, say) => { if (kind) $$('input', form).forEach(i => { i.checked = i.dataset.k === kind; }); if (say && !form.m.value.trim()) form.m.value = say; write(); };
-  $$('[data-kind]').forEach(a => a.addEventListener('click', () => ask(a.dataset.kind)));
 
   // П'ять кроків: містечко переходить від креслення до ночі
   const proc = $('.proc'); if (proc) {
@@ -91,10 +83,10 @@
   const hide = (stay = false) => { if (viewer.hidden) return; cur = ''; lock(false); if (!stay) scrollTo({ top: yPos, behavior: 'instant' }); live?.close(); viewer.classList.remove('gaming'); viewer.hidden = true; if (!stay && back?.isConnected) back.focus({ preventScroll: true }); };
   // закрили вікно: крок назад в історії, щоб кнопка «Назад» потім не була порожньою
   const shut = () => { if (viewer.hidden) return; hide(); if (pushed) { pushed = false; history.back(); } else history.replaceState(null, '', location.pathname + location.search); };
-  const toForm = () => { if (viewer.hidden) return location.assign('#contact'); hide(true); pushed = false; history.replaceState(null, '', '#contact'); $('#contact').scrollIntoView({ behavior: 'instant' }); (pc ? form.m : $('.ask h2')).focus({ preventScroll: true }); };
+  const toForm = () => { if (viewer.hidden) return location.assign('#contact'); hide(true); pushed = false; history.replaceState(null, '', '#contact'); $('#contact').scrollIntoView({ behavior: 'instant' }); $('.ask h2').focus({ preventScroll: true }); };
   const step = d => open(order[(order.indexOf(cur) + d + order.length) % order.length]);
   $('.back', panel).addEventListener('click', shut); $('.prev', panel).addEventListener('click', () => step(-1)); $('.next', panel).addEventListener('click', () => step(1));
-  $('.want', panel).addEventListener('click', e => { e.preventDefault(); const c = byKey[cur], w = e.currentTarget.dataset.say + ' ' + $('h3', c).textContent; ask(c.dataset.c.split(' ')[0], w); toForm(); });
+  $('.want', panel).addEventListener('click', e => { e.preventDefault(); toForm(); });
   addEventListener('keydown', e => { if (viewer.hidden || viewer.classList.contains('gaming')) return; if (e.key === 'Escape') shut(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
   addEventListener('popstate', () => { const k = location.hash.match(/^#p-(\w+)$/)?.[1]; if (k && byKey[k]) open(k, false); else { pushed = false; hide(); } });
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#p-"]'); if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(a.getAttribute('href').slice(3)); return; } const c = e.target.closest('.card[data-k]'); if (c && !e.target.closest('a')) open(c.dataset.k); });

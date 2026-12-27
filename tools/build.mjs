@@ -6,7 +6,7 @@ const town = JSON.parse(rd('tools/town.json')), S = JSON.parse(rd('tools/shots.j
 const V = { css: ver('css/site.css'), js: ver('js/site.js'), live: ver('js/live.js', 'js/town.js', 'js/game.js', 'assets/town/live/town.bin', 'assets/town/live/light-day-2048.webp', 'assets/town/live/light-night-2048.webp') };
 const PRIV = ['pryvatnist/', 'en/privacy/'];
 const SLUG = { game: ['rozrobka-ihor/', 'en/game-development/'], vr: ['rozrobka-ar-vr/', 'en/ar-vr-development/'], app: ['rozrobka-zastosunkiv/', 'en/app-development/'], site: ['rozrobka-saitiv/', 'en/website-development/'], roblox: ['rozrobka-ihor-roblox/', 'en/roblox-game-development/'] };
-const UPWORK = 'https://www.upwork.com/freelancers/~01f68cb6720bb9057c', MAIL = 'rwgstudiogames@gmail.com', TG = 'https://t.me/ORIK0', WA = 'https://wa.me/380681776213', GA = 'G-J21MQWY1ZJ'      // GA: номер потоку Google Analytics, порожньо = нічого не рахуємо і не питаємо
+const UPWORK = 'https://www.upwork.com/freelancers/~01f68cb6720bb9057c', AGENCY = 'https://www.upwork.com/agencies/1615701738928648192/', GA = 'G-J21MQWY1ZJ'      // GA: номер потоку Google Analytics, порожньо = нічого не рахуємо і не питаємо
    ;
 
 const site = en => {
@@ -90,7 +90,7 @@ const site = en => {
     const pic = (n, cls, alt, sizes, extra = 'loading="lazy"') => `<img class="${cls}" src="${A}town/${n}${ED}-1100.webp" srcset="${A}town/${n}${ED}-1100.webp 1100w, ${A}town/${n}${ED}-2000.webp 2000w" sizes="${sizes}" width="${TW}" height="${TH}" alt="${alt}" decoding="async" ${extra}>`;
     const street = (n, sizes, alt = '', extra = 'loading="lazy" fetchpriority="low"') => `<img class="street" src="${A}town/street-${n}${ED}-720.webp" srcset="${A}town/street-${n}${ED}-720.webp 720w, ${A}town/street-${n}${ED}-1080.webp 1080w, ${A}town/street-${n}${ED}-1400.webp 1400w" sizes="${sizes}" width="1400" height="790" alt="${alt}" decoding="async" ${extra}>`;
     const c = { R, A, H, lot, shots, full, pic, street }, self = SITE + dir, langHref = l => (R + (l === 'uk' ? (en ? other : dir) : (en ? dir : other))) || './';
-    const org = { '@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '#org', name: 'RWG Studio', url: SITE, logo: SITE + 'assets/icon-512.png', email: MAIL, address: { '@type': 'PostalAddress', addressLocality: t('Рівне', 'Rivne'), addressCountry: 'UA' }, sameAs: ['https://www.linkedin.com/company/98106364/', UPWORK] };
+    const org = { '@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '#org', name: 'RWG Studio', url: SITE, logo: SITE + 'assets/icon-512.png', address: { '@type': 'PostalAddress', addressLocality: t('Рівне', 'Rivne'), addressCountry: 'UA' }, sameAs: [AGENCY, UPWORK] };
     return `<!doctype html>
 <html lang="${t('uk', 'en')}"${GA ? ` data-ga="${GA}" data-privacy="${R}${PRIV[L]}"` : ''}>
 <head>
@@ -131,7 +131,7 @@ ${[org, ...ld].map(x => `<script type="application/ld+json">${JSON.stringify(x)}
     <a href="${isHome ? '' : H}#work">${t('Проєкти', 'Projects')}</a>
     <a href="${isHome ? '' : H}#process">${t('Як працюємо', 'How we work')}</a>
     <a href="${isHome ? '' : H}#reviews">${t('Відгуки', 'Reviews')}</a>
-    <a class="only-menu" href="#contact">${t('Контакти', 'Contacts')}</a>
+    <a class="only-menu" href="#contact">${t('Написати нам', 'Write to us')}</a>
   </nav>
   <div class="lang"><a href="${langHref('uk')}" lang="uk"${en ? '' : ' aria-current="page"'}>UA</a><a href="${langHref('en')}" lang="en"${en ? ' aria-current="page"' : ''}>EN</a></div>
   <button class="sky" type="button" aria-label="${t('Увімкнути ніч або день', 'Switch between night and day')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="sun" cx="12" cy="12" r="5"/><g class="rays"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g><path class="moon" d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2Z"/></svg></button>
@@ -145,15 +145,9 @@ ${main(c)}
   <section class="wrap contact" id="contact">
     <div class="ask">
       <h2 tabindex="-1">${t('Розкажіть про ваш проєкт', 'Tell us about your project')}</h2>
-      <p>${t('Відповімо протягом доби й запропонуємо, з чого почати. Якщо знаєте бюджет або термін, напишіть одразу.', 'We reply within a day and suggest where to start. If you know your budget or deadline, mention it right away.')}</p>
-      <form data-hi="${t('Вітаю! Хочу обговорити проєкт', 'Hi! I would like to discuss a project')}" data-subject="${t('Новий проєкт', 'New project')}">
-        <fieldset><legend>${t('Що потрібно зробити?', 'What do you need?')}</legend>
-          ${[...KINDS.map(k => [k, SV[k][0]]), ['?', t('Ще не знаю', 'Not sure yet')]].map(([k, x]) => `<label><input type="radio" name="k" value="${x}" data-k="${k}"><span>${x}</span></label>`).join('')}
-        </fieldset>
-        <label class="ta"><span>${t('Кілька слів про ідею', 'A few words about the idea')}</span><textarea name="m" rows="4"></textarea></label>
-        <div class="cta send">${(x => en ? x.reverse() : x)([[TG, 'tg', t('Надіслати в Telegram', 'Send on Telegram')], [WA, 'wa', t('Надіслати у WhatsApp', 'Send on WhatsApp')]]).map(([h, c, n], i) => `<a class="btn ${i ? 'line ' : ''}${c}" href="${h}" target="_blank" rel="noopener">${n}</a>`).join('')}<a class="more ml" href="mailto:${MAIL}">${t('Або листом', 'Or by email')}</a></div>
-        <p class="note">${t('Відкриється чат із вашим текстом, залишиться натиснути «Надіслати». Пошта:', 'A chat opens with your text, you only press Send. Email:')} <button class="copy" type="button" data-done="${t('Скопійовано', 'Copied')}">${MAIL}</button></p>
-      </form>
+      <p>${t('Пишіть нам на Upwork. Відповімо протягом доби й запропонуємо, з чого почати. Якщо знаєте бюджет або термін, напишіть одразу.', 'Write to us on Upwork. We reply within a day and suggest where to start. If you know your budget or deadline, mention it right away.')}</p>
+      <div class="cta send"><a class="btn" href="${AGENCY}" target="_blank" rel="noopener">${t('Написати на Upwork', 'Message us on Upwork')}</a><a class="more" href="${UPWORK}" target="_blank" rel="noopener">${t('Профіль Ореста Бощенка', 'Orest Boshchenko’s profile')}</a></div>
+      <p class="note">${t('Щоб написати, увійдіть у свій акаунт Upwork або створіть його.', 'To write to us, log in to your Upwork account or create one.')}</p>
     </div>
     ${lot('plot-' + t('uk', 'en'), '(max-width: 860px) 92vw, 46vw', t('Порожня ділянка з краном і щитом «Ваш проєкт»', 'An empty plot with a crane and a sign that says Your project'))}
   </section>
@@ -161,7 +155,7 @@ ${main(c)}
 
 <footer class="wrap">
   <nav aria-label="${t('Послуги', 'Services')}">${PAGES.map(k => `<a href="${R}${SLUG[k][L]}">${SV[k][8]}</a>`).join('')}</nav>
-  <div><a href="${TG}" target="_blank" rel="noopener">Telegram @ORIK0</a><a href="${WA}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:${MAIL}">${MAIL}</a><a href="${UPWORK}" target="_blank" rel="noopener">Upwork</a><a href="https://www.linkedin.com/company/98106364/" target="_blank" rel="noopener">LinkedIn</a><a href="${R}${PRIV[L]}">${t('Приватність', 'Privacy')}</a><span>© 2026 RWG Studio, ${t('Рівне, Україна', 'Rivne, Ukraine')}</span></div>
+  <div><a href="${AGENCY}" target="_blank" rel="noopener">${t('RWG Studio на Upwork', 'RWG Studio on Upwork')}</a><a href="${R}${PRIV[L]}">${t('Приватність', 'Privacy')}</a><span>© 2026 RWG Studio, ${t('Рівне, Україна', 'Rivne, Ukraine')}</span></div>
 </footer>
 ${body}</body>
 </html>
@@ -220,7 +214,7 @@ ${body}</body>
         ${price(s)}
         <ul>${s[4].slice(0, 4).map(x => `<li>${x[0]}</li>`).join('')}</ul>
         <p class="eg"><span>${t('Приклади:', 'Examples:')}</span> ${s[5].map(x => `<a href="#p-${x}">${P[x][1]}</a>`).join(' ')}</p>
-        <div class="cta"><a class="btn line" href="#contact" data-kind="${k}">${t('Обговорити', 'Discuss')}</a><a class="more" href="${R}${SLUG[k][L]}">${t('Докладніше', 'More')}</a></div>
+        <div class="cta"><a class="btn line" href="#contact">${t('Обговорити', 'Discuss')}</a><a class="more" href="${R}${SLUG[k][L]}">${t('Докладніше', 'More')}</a></div>
       </article>`; }).join('')}
     </div>
   </section>
@@ -265,7 +259,7 @@ ${body}</body>
     <div><h2>${t('Студію веде Орест Бощенко', 'Led by Orest Boshchenko')}</h2>
       <p>${t('Senior Unity-розробник, понад шість років у мобільних іграх. Керував розробниками у 8K Games, Stepico та AEstAR, а в PlayMe Studio працював над MeChat.', 'Senior Unity developer with more than six years in mobile games. He led developers at 8K Games, Stepico and AEstAR, and worked on MeChat at PlayMe Studio.')}</p>
       <ul class="facts">${li([[t('Студія', 'Studio'), t('RWG працює в Рівному з 2019 року', 'RWG has been working in Rivne, Ukraine since 2019')], [t('Договір', 'Contract'), t('Складаємо договір, оплата на рахунок ФОП', 'We sign a contract, and you pay to our registered business account in Ukraine')], [t('Мови', 'Languages'), t('Українська та англійська', 'English and Ukrainian')]])}</ul>
-      <p class="links"><a class="more" href="https://www.linkedin.com/in/orest-boshchenko-732408205/" target="_blank" rel="noopener">LinkedIn</a><a class="more" href="${UPWORK}" target="_blank" rel="noopener">Upwork</a><a class="more" href="https://github.com/ORIK222" target="_blank" rel="noopener">GitHub</a></p></div>
+      <p class="links"><a class="more" href="${UPWORK}" target="_blank" rel="noopener">Upwork</a><a class="more" href="https://github.com/ORIK222" target="_blank" rel="noopener">GitHub</a></p></div>
   </section>
 ${reviews}
 
@@ -283,7 +277,7 @@ ${reviews}
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="v-name" tabindex="-1">
     <div class="bar"><button class="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg>${t('До містечка', 'Back to town')}</button><span class="count"></span></div>
     <div class="scroll"><h2 id="v-name"></h2><p class="kind"></p><div class="body"></div></div>
-    <div class="feet"><button class="prev" type="button" aria-label="${t('Попередній проєкт', 'Previous project')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"/></svg></button><a class="btn want" href="#contact" data-say="${t('Хочу схоже на', 'I want something like')}">${t('Хочу схоже', 'I want one like this')}</a><button class="next" type="button" aria-label="${t('Наступний проєкт', 'Next project')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5l7 7-7 7"/></svg></button></div>
+    <div class="feet"><button class="prev" type="button" aria-label="${t('Попередній проєкт', 'Previous project')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"/></svg></button><a class="btn want" href="#contact">${t('Хочу схоже', 'I want one like this')}</a><button class="next" type="button" aria-label="${t('Наступний проєкт', 'Next project')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5l7 7-7 7"/></svg></button></div>
   </div>
 </div>
 `
@@ -299,7 +293,7 @@ ${reviews}
       main: ({ R, A, H, lot, full, street }) => `  <section class="wrap lead-page">
     <div class="intro"><p class="crumb"><a href="${H}">RWG Studio</a></p><h1>${s[8]}</h1><p>${s[9]}</p>
       ${price(s)}
-      <div class="cta"><a class="btn" href="#contact" data-kind="${k === 'roblox' ? 'game' : k}">${t('Обговорити проєкт', 'Discuss a project')}</a><a class="more" href="#examples">${t('Приклади робіт', 'Our work')}</a></div></div>
+      <div class="cta"><a class="btn" href="#contact">${t('Обговорити проєкт', 'Discuss a project')}</a><a class="more" href="#examples">${t('Приклади робіт', 'Our work')}</a></div></div>
     ${street(k, '(max-width: 860px) 92vw, 50vw', '', 'fetchpriority="high"')}
   </section>
   <section class="wrap"><div class="head"><h2>${t('Що робимо', 'What we do')}</h2></div><ul class="does">${li(s[4])}</ul></section>
@@ -321,12 +315,12 @@ ${k === 'vr' ? `  <section class="wrap"><div class="head"><h2>${t('Клієнт�
   const priv = page({
     dir: PRIV[L], other: PRIV[1 - L], title: t('Приватність і cookie', 'Privacy and cookies'), desc: t('Які дані бачить сайт RWG Studio, що робить Google Analytics і як змінити свій вибір щодо cookie.', 'What data the RWG Studio website sees, what Google Analytics does and how to change your cookie choice.'),
     main: () => `  <section class="wrap legal">
-    <div><h1>${t('Приватність', 'Privacy')}</h1><p>${t('Сайтом керує RWG Studio, Рівне, Україна. Питання про ваші дані надсилайте на', 'This website is run by RWG Studio, Rivne, Ukraine. Send any questions about your data to')} <a class="in" href="mailto:${MAIL}">${MAIL}</a>.</p></div>
-    <div><h2>${t('Статистика відвідувань', 'Visitor statistics')}</h2><p>${t('Якщо ви дозволили, Google Analytics рахує, які сторінки й проєкти відкривають, з якого пристрою, країни чи міста та звідки прийшли, а також натискання кнопок «Надіслати». Імені, пошти й тексту вашого повідомлення туди не передаємо. Рекламні функції вимкнено.', 'If you allow it, Google Analytics counts which pages and projects are opened, the type of device, the country or city, where visitors came from, and clicks on the Send buttons. We do not pass your name, email or the text of your message to it. Advertising features are off.')}</p><p>${t('Для цього в браузері зберігаються cookie _ga та _ga_…, вони діють до 13 місяців. Без дозволу Google Analytics не завантажується взагалі.', 'For this, the cookies _ga and _ga_… are stored in your browser for up to 13 months. Without your permission, Google Analytics does not load at all.')}</p></div>
+    <div><h1>${t('Приватність', 'Privacy')}</h1><p>${t('Сайтом керує RWG Studio, Рівне, Україна. Питання про ваші дані ставте нам на', 'This website is run by RWG Studio, Rivne, Ukraine. Send any questions about your data to us on')} <a class="in" href="${AGENCY}" target="_blank" rel="noopener">Upwork</a>.</p></div>
+    <div><h2>${t('Статистика відвідувань', 'Visitor statistics')}</h2><p>${t('Якщо ви дозволили, Google Analytics рахує, які сторінки й проєкти відкривають, з якого пристрою, країни чи міста та звідки прийшли, а також переходи на Upwork. Імені, пошти й тексту вашого повідомлення туди не передаємо. Рекламні функції вимкнено.', 'If you allow it, Google Analytics counts which pages and projects are opened, the type of device, the country or city, where visitors came from, and clicks on links to Upwork. We do not pass your name, email or the text of your message to it. Advertising features are off.')}</p><p>${t('Для цього в браузері зберігаються cookie _ga та _ga_…, вони діють до 13 місяців. Без дозволу Google Analytics не завантажується взагалі.', 'For this, the cookies _ga and _ga_… are stored in your browser for up to 13 months. Without your permission, Google Analytics does not load at all.')}</p></div>
     <div class="choice" hidden><h2>${t('Ваш вибір', 'Your choice')}</h2><p class="state" role="status" data-yes="${t('Статистику дозволено.', 'Statistics are allowed.')}" data-no="${t('Статистику відхилено.', 'Statistics are declined.')}" data-none="${t('Ви ще не обрали.', 'You have not chosen yet.')}"></p><p class="cta"><button class="btn line" type="button" data-c="yes">${t('Дозволити', 'Allow')}</button><button class="btn line" type="button" data-c="no">${t('Відхилити', 'Decline')}</button></p></div>
     <div><h2>${t('Що зберігає ваш браузер', 'What your browser stores')}</h2><p>${t('День чи ніч, мову, рекорд і звук у мінігрі та ваш вибір щодо статистики. Усе це лишається на вашому пристрої.', 'Day or night mode, language, your mini-game record and sound setting, and your choice about statistics. All of this stays on your device.')}</p></div>
-    <div><h2>${t('Коли ви нам пишете', 'When you write to us')}</h2><p>${t('Форма лише відкриває Telegram, WhatsApp або пошту з вашим текстом, сам сайт його не зберігає. Те, що ви надішлете, ми використовуємо, щоб відповісти й домовитися про роботу. Щоб видалити переписку, напишіть нам.', 'The form only opens Telegram, WhatsApp or your email app with your text, and the website does not store it. We use what you send to reply and agree on the work. To have the conversation deleted, write to us.')}</p></div>
-    <div><h2>${t('Хостинг', 'Hosting')}</h2><p>${t('Сайт розміщено на GitHub Pages. GitHub може записувати IP-адреси відвідувачів для безпеки сервісу.', 'The website is hosted on GitHub Pages. GitHub may log visitors’ IP addresses to keep the service secure.')}</p><p>${t('Оновлено 26 грудня 2026 року.', 'Updated December 26, 2026.')}</p></div>
+    <div><h2>${t('Коли ви нам пишете', 'When you write to us')}</h2><p>${t('Кнопка лише відкриває Upwork. На самому сайті форми немає, тож він не отримує і не зберігає ваших повідомлень. Переписка йде на Upwork за його правилами. Те, що ви напишете, ми використовуємо, щоб відповісти й домовитися про роботу.', 'The button only opens Upwork. There is no form on this website, so it does not receive or store your messages. The conversation takes place on Upwork under its rules. We use what you write to reply and agree on the work.')}</p></div>
+    <div><h2>${t('Хостинг', 'Hosting')}</h2><p>${t('Сайт розміщено на GitHub Pages. GitHub може записувати IP-адреси відвідувачів для безпеки сервісу.', 'The website is hosted on GitHub Pages. GitHub may log visitors’ IP addresses to keep the service secure.')}</p><p>${t('Оновлено 27 грудня 2026 року.', 'Updated December 27, 2026.')}</p></div>
   </section>
 ` });
   return { [home]: index, ...services, [PRIV[L]]: priv };
